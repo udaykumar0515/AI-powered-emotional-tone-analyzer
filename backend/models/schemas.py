@@ -64,11 +64,15 @@ class SentimentRequest(BaseModel):
 class SingleSentimentResult(BaseModel):
     original_text: str
     processed_text: str
-    sentiment_label: str        # Positive | Negative | Neutral
+    sentiment_label: str        # Positive | Negative | Neutral (VADER baseline)
     compound_score: float
     positive_score: float
     negative_score: float
     neutral_score: float
+    # Milestone 2: Detailed Emotion Classification
+    emotions: dict[str, float] = Field(default_factory=dict)
+    dominant_emotion: str = "neutral"
+    crisis_flag: bool = False
 
 
 class SentimentResponse(BaseModel):

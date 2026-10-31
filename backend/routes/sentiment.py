@@ -20,6 +20,7 @@ from backend.models.schemas import (
 )
 from backend.routes.auth import get_current_user
 from backend.services import nlp
+from backend.services.emotion import get_emotion_classifier
 
 router = APIRouter(prefix="/sentiment", tags=["sentiment"])
 
@@ -27,8 +28,17 @@ _MAX_FILE_BYTES = 2 * 1024 * 1024   # 2 MB
 _MAX_CSV_ROWS   = 500
 
 
+def _analyze_single(text: str) -> dict:
+    """Run both VADER baseline and deep emotion classification on text."""
+    vader_res = nlp.analyse(text)
+    clf = get_emotion_classifier()
+    emotion_res = clf.classify(text)
+    vader_res.update(emotion_res)
+    return vader_res
+
+
 def _build_response(results: list[dict]) -> SentimentResponse:
-    """Convert raw nlp.analyse() dicts to SentimentResponse."""
+    """Convert raw analysis dicts to SentimentResponse."""
     items = [SingleSentimentResult(**r) for r in results]
     summary: dict[str, int] = {"Positive": 0, "Negative": 0, "Neutral": 0}
     for item in items:
@@ -56,7 +66,7 @@ def analyze_text(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Text must not be empty or whitespace only.",
         )
-    result = nlp.analyse(body.text)
+    result = _analyze_single(body.text)
     return _build_response([result])
 
 
@@ -119,7 +129,7 @@ async def analyze_file(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="The uploaded .txt file contains no readable text.",
             )
-        return _build_response([nlp.analyse(stripped)])
+        return _build_response([_analyze_single(stripped)])
 
     # ── .csv ──────────────────────────────────────────────────────────────────
     reader = csv.DictReader(io.StringIO(text_content))
@@ -157,5 +167,5 @@ async def analyze_file(
             detail=f"No valid text found in column '{target_col}'.",
         )
 
-    results = nlp.analyse_many(texts)
+    results = [_analyze_single(t) for t in texts]
     return _build_response(results)
