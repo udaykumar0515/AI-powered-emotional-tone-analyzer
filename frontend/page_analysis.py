@@ -19,48 +19,71 @@ def _require_auth() -> bool:
 
 
 def _render_results(data: dict) -> None:
-    """Display sentiment results and summary."""
+    """Display sentiment results, deep emotion classification, and summary."""
     results = data.get("results", [])
     summary = data.get("summary", {})
 
     if len(results) > 1:
-        st.markdown("### Summary")
+        st.markdown("### Batch Summary")
         cols = st.columns(3)
-        cols[0].metric("Positive", summary.get("Positive", 0))
-        cols[1].metric("Negative", summary.get("Negative", 0))
-        cols[2].metric("Neutral", summary.get("Neutral", 0))
+        cols[0].metric("Positive Sentiment", summary.get("Positive", 0))
+        cols[1].metric("Negative Sentiment", summary.get("Negative", 0))
+        cols[2].metric("Neutral Sentiment", summary.get("Neutral", 0))
         st.markdown("---")
 
-    st.markdown("### Results")
+    st.markdown("### Analysis Results")
     for i, r in enumerate(results, 1):
-        prefix = f"**Row {i}**  " if len(results) > 1 else ""
-        label = r["sentiment_label"]
-        compound = r["compound_score"]
+        prefix = f"**Item {i}**  " if len(results) > 1 else ""
+        label = r.get("sentiment_label", "Neutral")
+        compound = r.get("compound_score", 0.0)
+        dominant = r.get("dominant_emotion", "neutral").capitalize()
+        crisis = r.get("crisis_flag", False)
 
-        # Simple label indicator without emojis
-        label_display = f"[ {label} ]"
+        header_title = f"{prefix}[ {label} | Dominant: {dominant} ]  compound: {compound:+.4f}"
 
-        with st.expander(f"{prefix}{label_display}  compound: {compound:+.4f}", expanded=(len(results) == 1)):
-            st.markdown(f"**Original text:**")
+        with st.expander(header_title, expanded=(len(results) == 1)):
+            if crisis:
+                st.error(
+                    "⚠️ Safety Alert: The text contains indicators of severe emotional distress. "
+                    "If you or someone you know needs help, please contact a professional counselor "
+                    "or a dedicated crisis helpline immediately."
+                )
+
+            st.markdown("**Original Text:**")
             st.text(r["original_text"][:500] + ("…" if len(r["original_text"]) > 500 else ""))
 
-            st.markdown(f"**Processed text:**")
-            st.text(r["processed_text"][:500] if r["processed_text"] else "(empty after preprocessing)")
+            col_baseline, col_emotion = st.columns([1, 1])
 
-            st.markdown("**VADER scores:**")
-            score_cols = st.columns(4)
-            score_cols[0].metric("Compound", f"{r['compound_score']:+.4f}")
-            score_cols[1].metric("Positive", f"{r['positive_score']:.4f}")
-            score_cols[2].metric("Negative", f"{r['negative_score']:.4f}")
-            score_cols[3].metric("Neutral", f"{r['neutral_score']:.4f}")
+            with col_baseline:
+                st.markdown("#### 1. VADER Baseline")
+                st.markdown(f"**Polarity:** `{label}`")
+                st.metric("Compound Score", f"{compound:+.4f}")
+                bcols = st.columns(3)
+                bcols[0].metric("Pos", f"{r.get('positive_score', 0.0):.3f}")
+                bcols[1].metric("Neg", f"{r.get('negative_score', 0.0):.3f}")
+                bcols[2].metric("Neu", f"{r.get('neutral_score', 0.0):.3f}")
+
+            with col_emotion:
+                st.markdown("#### 2. Deep Emotion Model (DistilBERT)")
+                st.markdown(f"**Dominant Emotion:** `{dominant}`")
+                emotions = r.get("emotions", {})
+                if emotions:
+                    for emo, score in emotions.items():
+                        pct = int(score * 100)
+                        st.write(f"**{emo.capitalize()}** ({pct}%)")
+                        st.progress(min(1.0, max(0.0, float(score))))
+
+            st.caption("ℹ️ Model predictions are AI-assisted estimates for wellness tracking, not clinical psychological assessments.")
 
 
 def render() -> None:
     if not _require_auth():
         return
 
-    st.markdown("## Sentiment Analysis")
-    st.markdown("Analyse the emotional tone of text using VADER.")
+    st.markdown("## Emotional Tone & Sentiment Analysis")
+    st.markdown(
+        "Analyse text sentiment using baseline VADER and fine-grained multi-label emotion classification (DistilBERT)."
+    )
     st.markdown("---")
 
     tab_text, tab_file = st.tabs(["Text input", "File upload"])
