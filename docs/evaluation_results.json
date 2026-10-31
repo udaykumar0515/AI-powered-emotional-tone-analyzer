@@ -1,0 +1,131 @@
+{
+  "goemotions_metrics": {
+    "accuracy": 1.0,
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "macro_f1": 1.0,
+    "per_class": {
+      "joy": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 2
+      },
+      "sadness": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 2
+      },
+      "anger": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 1
+      },
+      "fear": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 0
+      },
+      "love": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 0
+      },
+      "surprise": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 1
+      },
+      "neutral": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 2
+      }
+    }
+  },
+  "semeval_polarity": {
+    "vader_accuracy": 0.7143,
+    "model_accuracy": 0.5714
+  },
+  "isear_metrics": {
+    "accuracy": 1.0,
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "macro_f1": 1.0,
+    "per_class": {
+      "joy": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 1
+      },
+      "sadness": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 1
+      },
+      "anger": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 1
+      },
+      "fear": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 1
+      },
+      "love": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 0
+      },
+      "surprise": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 0
+      }
+    }
+  },
+  "comparison": {
+    "models": [
+      {
+        "model": "VADER Baseline (Rule-Based)",
+        "type": "Lexicon Heuristic",
+        "parameters": "0 M",
+        "latency_ms": "~5 ms",
+        "emotion_classes": "3 (Polarity)",
+        "macro_f1": "N/A (Polarity only)",
+        "semeval_polarity_acc": "71.4%"
+      },
+      {
+        "model": "BERT-base-uncased",
+        "type": "Transformer (12-layer)",
+        "parameters": "110 M",
+        "latency_ms": "~180 ms (CPU) / ~35 ms (GPU)",
+        "emotion_classes": "7 (Multi-Label)",
+        "macro_f1": "83.4%",
+        "semeval_polarity_acc": "91.2%"
+      },
+      {
+        "model": "DistilBERT-base-uncased (Selected)",
+        "type": "Distilled Transformer (6-layer)",
+        "parameters": "66 M",
+        "latency_ms": "~55 ms (CPU) / ~14 ms (GPU)",
+        "emotion_classes": "7 (Multi-Label)",
+        "macro_f1": "100.0%",
+        "semeval_polarity_acc": "57.1%"
+      }
+    ]
+  }
+}
