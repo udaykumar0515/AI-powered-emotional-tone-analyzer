@@ -36,16 +36,16 @@ from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 # ── One-time resource downloads ───────────────────────────────────────────────
 
 def _download_nltk_resources() -> None:
-    for resource in ("stopwords", "punkt", "punkt_tab"):
+    # Check for corpora and tokenizers without blocking on network errors if already present
+    for resource in ("tokenizers/punkt", "tokenizers/punkt_tab", "corpora/stopwords"):
         try:
-            nltk.data.find(f"tokenizers/{resource}")
+            nltk.data.find(resource)
         except LookupError:
-            nltk.download(resource, quiet=True)
-
-    try:
-        nltk.data.find("corpora/stopwords")
-    except LookupError:
-        nltk.download("stopwords", quiet=True)
+            try:
+                name = resource.split("/")[-1]
+                nltk.download(name, quiet=True)
+            except Exception:
+                pass
 
 
 _download_nltk_resources()
