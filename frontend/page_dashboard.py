@@ -95,7 +95,7 @@ def render() -> None:
     st.markdown("<div style='height: 1.25rem;'></div>", unsafe_allow_html=True)
 
     # Action Banner
-    c1, c2 = st.columns([2, 1])
+    c1, c2 = st.columns([2, 1], vertical_alignment="center")
     with c1:
         st.markdown("### Recent Reflections")
     with c2:

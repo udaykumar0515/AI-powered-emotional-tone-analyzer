@@ -29,32 +29,106 @@ header[data-testid="stHeader"] {
 }
 
 .block-container {
-    max-width: 960px !important;
-    padding-top: 3.5rem !important;
+    max-width: 980px !important;
+    padding-top: 3.0rem !important;
     padding-bottom: 4rem !important;
     margin: 0 auto !important;
+}
+
+/* Typography - target content containers without polluting buttons or badges */
+h1, h2, h3, h4, h5, h6 {
+    color: #4a2545 !important;
+    letter-spacing: -0.015em;
+}
+
+.stMarkdown, .stText, p, label {
+    color: #2b2d42;
 }
 
 /* Nav Brand */
 .nav-brand {
     font-size: 1.45rem;
     font-weight: 800;
-    color: #4a2545;
+    color: #4a2545 !important;
     letter-spacing: -0.025em;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding-top: 4px;
+    height: 42px;
+    margin: 0;
+    padding: 0;
+    line-height: 42px;
+    white-space: nowrap;
 }
 
-/* Typography */
-h1, h2, h3, h4, h5, h6 {
-    color: #4a2545 !important;
-    letter-spacing: -0.015em;
+/* ── ALL BUTTONS & BOXES (Text color & alignment fix) ───────────────────────── */
+div[data-testid="stButton"] button,
+.stButton > button,
+div[data-testid="stFormSubmitButton"] button {
+    background-color: #4a2545 !important;
+    color: #ffffff !important;
+    border: 1.5px solid #4a2545 !important;
+    border-radius: 8px !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    max-height: 42px !important;
+    padding: 0.35rem 0.65rem !important;
+    font-size: 0.90rem !important;
+    font-weight: 600 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease-in-out !important;
+    box-shadow: 0 1px 3px rgba(74, 37, 69, 0.15) !important;
+    width: 100% !important;
 }
 
-p, span, label, div {
-    color: #2b2d42;
+/* Force ALL inner elements of buttons to pure crisp white text */
+div[data-testid="stButton"] button *,
+div[data-testid="stButton"] button p,
+div[data-testid="stButton"] button span,
+div[data-testid="stButton"] button div,
+.stButton > button *,
+.stButton > button p,
+.stButton > button span,
+.stButton > button div,
+div[data-testid="stFormSubmitButton"] button *,
+div[data-testid="stFormSubmitButton"] button p,
+div[data-testid="stFormSubmitButton"] button span,
+div[data-testid="stFormSubmitButton"] button div {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    white-space: nowrap !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-weight: 600 !important;
+    font-size: 0.90rem !important;
+}
+
+/* Hover state */
+div[data-testid="stButton"] button:hover,
+.stButton > button:hover,
+div[data-testid="stFormSubmitButton"] button:hover {
+    background-color: #63325c !important;
+    border-color: #63325c !important;
+    box-shadow: 0 3px 8px rgba(74, 37, 69, 0.25) !important;
+}
+
+div[data-testid="stButton"] button:hover *,
+.stButton > button:hover *,
+div[data-testid="stFormSubmitButton"] button:hover * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Active Nav Button Highlight */
+div[data-testid="stButton"] button[kind="primary"],
+.stButton > button[kind="primary"] {
+    background-color: #3b1738 !important;
+    border: 2px solid #c06c84 !important;
+    box-shadow: 0 0 8px rgba(192, 108, 132, 0.35) !important;
 }
 
 /* Inputs & Form Elements */
@@ -62,7 +136,7 @@ div[data-baseweb="input"],
 div[data-baseweb="base-input"],
 div[data-baseweb="textarea"] {
     background-color: #ffffff !important;
-    border: 1px solid #dcd5e2 !important;
+    border: 1.5px solid #dcd5e2 !important;
     border-radius: 8px !important;
     transition: border-color 0.15s ease-in-out;
 }
@@ -90,23 +164,41 @@ input::placeholder, textarea::placeholder {
     opacity: 1 !important;
 }
 
-/* Buttons */
-.stButton > button {
-    background-color: #4a2545 !important;
-    color: #ffffff !important;
-    border: 1px solid #4a2545 !important;
-    border-radius: 8px !important;
-    padding: 0.45rem 1.25rem !important;
-    font-size: 0.92rem !important;
-    font-weight: 600 !important;
-    transition: all 0.15s ease-in-out !important;
+/* Tabs styling */
+div[data-baseweb="tab-list"] {
+    gap: 8px !important;
+    border-bottom: 2px solid #e8e2dc !important;
+    margin-bottom: 1.25rem !important;
 }
 
-.stButton > button:hover {
-    background-color: #5f315a !important;
-    border-color: #5f315a !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(74, 37, 69, 0.18) !important;
+div[data-baseweb="tab-list"] button[role="tab"] {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 2.5px solid transparent !important;
+    border-radius: 0 !important;
+    padding: 0.5rem 1rem !important;
+    font-weight: 600 !important;
+    font-size: 0.95rem !important;
+    color: #5a5f73 !important;
+    box-shadow: none !important;
+    height: auto !important;
+    min-height: auto !important;
+    max-height: none !important;
+}
+
+div[data-baseweb="tab-list"] button[role="tab"] * {
+    color: #5a5f73 !important;
+    -webkit-text-fill-color: #5a5f73 !important;
+}
+
+div[data-baseweb="tab-list"] button[aria-selected="true"] {
+    border-bottom: 2.5px solid #c06c84 !important;
+    color: #4a2545 !important;
+}
+
+div[data-baseweb="tab-list"] button[aria-selected="true"] * {
+    color: #4a2545 !important;
+    -webkit-text-fill-color: #4a2545 !important;
 }
 
 /* Expander & Card Styles */
@@ -118,11 +210,21 @@ div[data-testid="stExpander"] {
     box-shadow: 0 1px 3px rgba(0,0,0,0.02) !important;
 }
 
+div[data-testid="stExpander"] summary {
+    color: #4a2545 !important;
+    font-weight: 600 !important;
+}
+
+div[data-testid="stExpander"] summary * {
+    color: #4a2545 !important;
+    -webkit-text-fill-color: #4a2545 !important;
+}
+
 /* Dividers */
 hr {
     border: none;
     border-top: 1px solid #e8e2dc;
-    margin: 1.5rem 0;
+    margin: 1.25rem 0;
 }
 
 /* Progress bar fill colors */
@@ -152,14 +254,14 @@ hr {
     font-size: 0.82rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #6b7280;
+    color: #6b7280 !important;
     font-weight: 600;
 }
 
 .stat-value {
     font-size: 1.85rem;
     font-weight: 700;
-    color: #4a2545;
+    color: #4a2545 !important;
     margin-top: 4px;
 }
 
@@ -204,7 +306,7 @@ hr {
     height: 60px;
     border-radius: 50%;
     background: #4a2545;
-    color: #ffffff;
+    color: #ffffff !important;
     font-size: 1.35rem;
     font-weight: 700;
     display: flex;
@@ -238,13 +340,13 @@ hr {
 .feature-title {
     font-size: 1.05rem;
     font-weight: 600;
-    color: #4a2545;
+    color: #4a2545 !important;
     margin-bottom: 0.35rem;
 }
 
 .feature-desc {
     font-size: 0.9rem;
-    color: #5a5f73;
+    color: #5a5f73 !important;
     line-height: 1.5;
 }
 
@@ -268,45 +370,73 @@ hr {
 }
 
 .emotion-joy {
-    background-color: #eef7ed;
-    color: #2d6a4f;
-    border: 1px solid #c7e9c0;
+    background-color: #eef7ed !important;
+    color: #2d6a4f !important;
+    border: 1px solid #c7e9c0 !important;
+}
+.emotion-joy * {
+    color: #2d6a4f !important;
+    -webkit-text-fill-color: #2d6a4f !important;
 }
 
 .emotion-sadness {
-    background-color: #ebf3fa;
-    color: #1d4e89;
-    border: 1px solid #c5dbee;
+    background-color: #ebf3fa !important;
+    color: #1d4e89 !important;
+    border: 1px solid #c5dbee !important;
+}
+.emotion-sadness * {
+    color: #1d4e89 !important;
+    -webkit-text-fill-color: #1d4e89 !important;
 }
 
 .emotion-anger {
-    background-color: #fdf0f0;
-    color: #b91c1c;
-    border: 1px solid #f8c8c8;
+    background-color: #fdf0f0 !important;
+    color: #b91c1c !important;
+    border: 1px solid #f8c8c8 !important;
+}
+.emotion-anger * {
+    color: #b91c1c !important;
+    -webkit-text-fill-color: #b91c1c !important;
 }
 
 .emotion-fear {
-    background-color: #f5eefb;
-    color: #6930c3;
-    border: 1px solid #dfc6f8;
+    background-color: #f5eefb !important;
+    color: #6930c3 !important;
+    border: 1px solid #dfc6f8 !important;
+}
+.emotion-fear * {
+    color: #6930c3 !important;
+    -webkit-text-fill-color: #6930c3 !important;
 }
 
 .emotion-love {
-    background-color: #fdf2f4;
-    color: #c06c84;
-    border: 1px solid #f7cdd6;
+    background-color: #fdf2f4 !important;
+    color: #c06c84 !important;
+    border: 1px solid #f7cdd6 !important;
+}
+.emotion-love * {
+    color: #c06c84 !important;
+    -webkit-text-fill-color: #c06c84 !important;
 }
 
 .emotion-surprise {
-    background-color: #fff8ec;
-    color: #b45309;
-    border: 1px solid #fed7aa;
+    background-color: #fff8ec !important;
+    color: #b45309 !important;
+    border: 1px solid #fed7aa !important;
+}
+.emotion-surprise * {
+    color: #b45309 !important;
+    -webkit-text-fill-color: #b45309 !important;
 }
 
 .emotion-neutral {
-    background-color: #f3f4f6;
-    color: #4b5563;
-    border: 1px solid #e5e7eb;
+    background-color: #f3f4f6 !important;
+    color: #4b5563 !important;
+    border: 1px solid #e5e7eb !important;
+}
+.emotion-neutral * {
+    color: #4b5563 !important;
+    -webkit-text-fill-color: #4b5563 !important;
 }
 </style>
 """,
@@ -327,39 +457,41 @@ def go(page: str) -> None:
     st.rerun()
 
 
-# ── Navigation Bar ────────────────────────────────────────────────────────────
+# ── Navigation Bar (Proper alignment & uniform button boxes) ──────────────────
 def nav_bar() -> None:
+    curr = st.session_state.page
     if st.session_state.token:
-        cols = st.columns([2.5, 1.1, 1.1, 1.1, 1.1, 1.0])
+        # Well-balanced columns with vertical_alignment='center'
+        cols = st.columns([2.0, 1.25, 1.2, 1.15, 1.15, 1.05], vertical_alignment="center")
         with cols[0]:
             st.markdown(
                 "<div class='nav-brand'>🌿 MoodMentor</div>",
                 unsafe_allow_html=True,
             )
-        if cols[1].button("Dashboard", key="nav_dash", use_container_width=True):
+        if cols[1].button("Dashboard", key="nav_dash", use_container_width=True, type="primary" if curr == "dashboard" else "secondary"):
             go("dashboard")
-        if cols[2].button("Analysis", key="nav_analysis", use_container_width=True):
+        if cols[2].button("Analysis", key="nav_analysis", use_container_width=True, type="primary" if curr == "analysis" else "secondary"):
             go("analysis")
-        if cols[3].button("History", key="nav_history", use_container_width=True):
+        if cols[3].button("History", key="nav_history", use_container_width=True, type="primary" if curr == "history" else "secondary"):
             go("history")
-        if cols[4].button("Profile", key="nav_profile", use_container_width=True):
+        if cols[4].button("Profile", key="nav_profile", use_container_width=True, type="primary" if curr == "profile" else "secondary"):
             go("profile")
-        if cols[5].button("Logout", key="nav_logout", use_container_width=True):
+        if cols[5].button("Logout", key="nav_logout", use_container_width=True, type="secondary"):
             st.session_state.token = None
             st.session_state.user = None
             go("home")
     else:
-        cols = st.columns([4, 1.2, 1.2])
+        cols = st.columns([5.0, 1.35, 1.35], vertical_alignment="center")
         with cols[0]:
             st.markdown(
                 "<div class='nav-brand'>🌿 MoodMentor</div>",
                 unsafe_allow_html=True,
             )
-        if cols[1].button("Login", key="nav_login", use_container_width=True):
+        if cols[1].button("Login", key="nav_login", use_container_width=True, type="primary" if curr == "login" else "secondary"):
             go("login")
-        if cols[2].button("Register", key="nav_register", use_container_width=True):
+        if cols[2].button("Register", key="nav_register", use_container_width=True, type="primary" if curr == "register" else "secondary"):
             go("register")
-    st.markdown("---")
+    st.markdown("<hr style='margin: 1.0rem 0 1.5rem 0;'>", unsafe_allow_html=True)
 
 
 # ── Page Registration & Routing ───────────────────────────────────────────────

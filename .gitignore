@@ -45,3 +45,4 @@ models/
 *.bin
 *.safetensors
 *.onnx
+*.pdf

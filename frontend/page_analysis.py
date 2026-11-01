@@ -128,7 +128,8 @@ def render() -> None:
             placeholder="Type or paste reflection notes, messages, or thoughts here…",
             key="analysis_text_input",
         )
-        if st.button("Analyze Emotion & Tone", key="btn_run_text_analysis"):
+        st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
+        if st.button("Analyze Emotion & Tone", key="btn_run_text_analysis", use_container_width=True):
             if not text_input or not text_input.strip():
                 st.error("Please enter non-empty text to analyze.")
             else:
@@ -175,7 +176,8 @@ def render() -> None:
             except Exception:
                 pass
 
-        if st.button("Process Uploaded File", key="btn_run_file_analysis"):
+        st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
+        if st.button("Process Uploaded File", key="btn_run_file_analysis", use_container_width=True):
             if not uploaded:
                 st.error("Please select a file to upload first.")
             else:
