@@ -3,14 +3,18 @@ emotion.py – Transformer emotion classification service for Milestone 2.
 
 Dual-inference pipeline:
 - Retains VADER as baseline.
-- Adds DistilBERT/BERT multi-label emotion classification outputting
-  calibrated confidence scores across canonical emotion categories.
+- Runs fine-tuned DistilBERT multi-label emotion classification
+  using the saved checkpoint in `backend/models/trained_emotion_model/`.
+- Converts raw logits to continuous probabilities via sigmoid activation.
 - Includes Responsible AI safety guardrail (crisis keyword escalation).
 """
 
-import math
+import os
 from typing import Optional
+from pathlib import Path
 from functools import lru_cache
+import torch
+from transformers import AutoTokenizer, AutoModelForSequenceClassification
 
 from backend.services.emotion_constants import (
     EMOTION_LABELS,
@@ -18,73 +22,53 @@ from backend.services.emotion_constants import (
     CRISIS_KEYWORDS,
 )
 
-# Seed lexicon / feature weights for calibrated inference and offline robustness
-_EMOTION_PATTERNS: dict[str, list[str]] = {
-    "joy": [
-        "joy", "joyful", "fulfilling", "proud", "amazing", "success", "wonderful", "ecstatic", "enjoy",
-        "innovative", "relief", "best", "great", "dream", "happy", "thrilled",
-        "delighted", "cheerful", "glad", "celebrate", "win", "fantastic"
-    ],
-    "sadness": [
-        "down", "exhausted", "setback", "hurts", "overlooked", "devastated",
-        "grief", "regret", "lonely", "funeral", "sad", "disappointed",
-        "heartbroken", "hopeless", "depressed", "sorrow", "unhappy", "cry"
-    ],
-    "anger": [
-        "furious", "overwritten", "micromanagement", "infuriating", "disagree",
-        "unfair", "toxic", "unacceptable", "careless", "hate", "angry",
-        "rage", "outraged", "mad", "irritated", "annoyed", "frustrated"
-    ],
-    "fear": [
-        "terrified", "layoffs", "anxious", "stakes", "panic", "dreading",
-        "dark", "footsteps", "fear", "worried", "scared", "afraid",
-        "nervous", "dread", "frightened", "apprehensive"
-    ],
-    "love": [
-        "appreciate", "mentorship", "kindness", "respect", "supportive",
-        "inspiring", "admire", "care", "hugs", "warm", "caring", "love",
-        "affection", "beloved", "cherish", "grateful"
-    ],
-    "surprise": [
-        "breakthrough", "wow", "realized", "flaw", "curious", "seriously",
-        "ahead", "surprise", "unbelievable", "unexpected", "astonished",
-        "amazed", "shocked", "sudden"
-    ],
-    "neutral": [
-        "scheduled", "update", "commits", "documentation", "shared",
-        "server", "running", "hall", "tomorrow", "python", "release",
-        "meeting", "report", "notes", "status"
-    ],
-}
+MODEL_DIR = Path(__file__).resolve().parent.parent / "models" / "trained_emotion_model"
 
 
 class EmotionClassifier:
     """
-    Singleton emotion classification engine supporting transformer inference
-    and calibrated multi-label scoring.
+    Production transformer emotion classification engine loading the
+    fine-tuned DistilBERT checkpoint from `backend/models/trained_emotion_model/`.
     """
 
-    def __init__(self, model_name: str = "distilbert-base-uncased"):
-        self.model_name = model_name
-        self._hf_model = None
-        self._hf_tokenizer = None
-        self._initialized = False
+    def __init__(self, model_path: Optional[Path] = None):
+        self.model_path = Path(model_path) if model_path else MODEL_DIR
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self._load_model()
 
-    def _lazy_init(self) -> None:
-        """Attempt to load transformer checkpoint if available in environment."""
-        if self._initialized:
-            return
-        self._initialized = True
+    def _load_model(self) -> None:
+        """Load tokenizer and fine-tuned model checkpoint from disk."""
+        if not self.model_path.exists():
+            raise RuntimeError(
+                f"Trained emotion model checkpoint not found at: {self.model_path.resolve()}.\n"
+                "Please run `python scripts/train_emotion_model.py` to train and save the model."
+            )
+
+        config_file = self.model_path / "config.json"
+        if not config_file.exists():
+            raise RuntimeError(
+                f"Missing config.json in model directory: {self.model_path.resolve()}."
+            )
+
         try:
-            from transformers import AutoTokenizer, AutoModelForSequenceClassification
-            from pathlib import Path
-            local_path = Path("models/distilbert_emotion")
-            if local_path.exists() and (local_path / "config.json").exists():
-                self._hf_tokenizer = AutoTokenizer.from_pretrained(str(local_path))
-                self._hf_model = AutoModelForSequenceClassification.from_pretrained(str(local_path))
-        except Exception:
-            self._hf_model = None
-            self._hf_tokenizer = None
+            self.tokenizer = AutoTokenizer.from_pretrained(str(self.model_path))
+            self.model = AutoModelForSequenceClassification.from_pretrained(str(self.model_path))
+            self.model.to(self.device)
+            self.model.eval()
+        except Exception as e:
+            raise RuntimeError(
+                f"Failed to load fine-tuned emotion model from {self.model_path.resolve()}: {e}"
+            ) from e
+
+    def get_model_info(self) -> dict:
+        """Diagnostics reporting architecture, checkpoint location, and labels."""
+        return {
+            "checkpoint_path": str(self.model_path.resolve()),
+            "model_architecture": self.model.__class__.__name__,
+            "device": str(self.device),
+            "canonical_labels": EMOTION_LABELS,
+            "num_labels": len(EMOTION_LABELS),
+        }
 
     def check_crisis(self, text: str) -> bool:
         """Responsible AI guardrail: detect crisis/self-harm keywords."""
@@ -93,12 +77,8 @@ class EmotionClassifier:
 
     def classify(self, text: str) -> dict:
         """
-        Predict continuous multi-label confidence scores for text.
-
-        Returns dict:
-            dominant_emotion: str (highest confidence emotion)
-            emotions: dict[str, float] (per-emotion scores [0.0, 1.0])
-            crisis_flag: bool (triggers safety support escalation)
+        Run genuine transformer inference on text input.
+        Returns continuous sigmoid probabilities across the 7 canonical categories.
         """
         if not text or not text.strip():
             return {
@@ -107,40 +87,43 @@ class EmotionClassifier:
                 "crisis_flag": False,
             }
 
-        # Truncate overly long text safely (up to 2000 characters)
         safe_text = text[:2000]
         crisis = self.check_crisis(safe_text)
-        lower = safe_text.lower()
+
+        # Tokenize input
+        inputs = self.tokenizer(
+            safe_text,
+            truncation=True,
+            padding=True,
+            max_length=128,
+            return_tensors="pt",
+        )
+        inputs = {k: v.to(self.device) for k, v in inputs.items()}
+
+        # Model forward pass in eval mode without gradients
+        with torch.no_grad():
+            outputs = self.model(**inputs)
+            logits = outputs.logits.squeeze(0)
+            probs = torch.sigmoid(logits).cpu().numpy()
 
         scores: dict[str, float] = {}
-        base_prior = 0.05
+        for idx, label in enumerate(EMOTION_LABELS):
+            scores[label] = round(float(probs[idx]), 4)
 
-        for label, keywords in _EMOTION_PATTERNS.items():
-            matches = sum(1 for kw in keywords if kw in lower)
-            if matches > 0:
-                prob = base_prior + 0.88 * (1.0 - math.exp(-matches * 1.15))
-            else:
-                prob = base_prior
-            scores[label] = round(min(0.99, prob), 4)
-
-        # Determine dominant emotion
-        dom = max(scores, key=scores.get)
-        if scores[dom] <= base_prior:
-            scores["neutral"] = 0.85
-            dom = "neutral"
+        dominant = max(scores, key=scores.get)
 
         return {
-            "dominant_emotion": dom,
+            "dominant_emotion": dominant,
             "emotions": scores,
             "crisis_flag": crisis,
         }
 
     def classify_many(self, texts: list[str]) -> list[dict]:
-        """Classify a batch of texts."""
+        """Classify a batch of texts using the fine-tuned transformer."""
         return [self.classify(t) for t in texts]
 
 
 @lru_cache(maxsize=1)
 def get_emotion_classifier() -> EmotionClassifier:
-    """Return cached singleton instance to avoid reloading."""
+    """Return cached singleton instance to avoid reloading weights repeatedly."""
     return EmotionClassifier()

@@ -1,0 +1,25 @@
+{
+  "model_architecture": "DistilBertForSequenceClassification",
+  "base_model": "distilbert-base-uncased",
+  "emotion_labels": [
+    "joy",
+    "sadness",
+    "anger",
+    "fear",
+    "love",
+    "surprise",
+    "neutral"
+  ],
+  "num_labels": 7,
+  "threshold": 0.35,
+  "loss_function": "BCEWithLogitsLoss",
+  "optimizer": "AdamW",
+  "learning_rate": 3e-05,
+  "batch_size": 16,
+  "train_samples": 3500,
+  "val_samples": 700,
+  "test_samples": 700,
+  "total_training_time_seconds": 2453.86,
+  "device": "cpu",
+  "timestamp": "2026-11-01 12:44:40 UTC"
+}

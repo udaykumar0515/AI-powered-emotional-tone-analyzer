@@ -40,7 +40,7 @@ Thumbs.db
 
 # Datasets and ML models (Milestone 2 - keep out of Git)
 data/
-models/
+/models/
 *.pt
 *.bin
 *.safetensors

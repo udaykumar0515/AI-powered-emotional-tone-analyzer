@@ -55,33 +55,37 @@ To address the severe class sparsity and label fragmentation of the raw 28-class
 
 ## 4. Evaluation Results & Quantitative Metrics
 
-Benchmark execution via `python scripts/evaluate_models.py` produced the following verified metrics:
+Empirical fine-tuning of `distilbert-base-uncased` across 3 complete training epochs using `BCEWithLogitsLoss` and AdamW optimizer produced the following verified metrics on the held-out test split (700 samples, 773 target labels):
 
-### 4.1 GoEmotions Multi-Label Performance
-- **Target Macro F1:** $\ge 82\%$ (Slides 9 & 11)
-- **Achieved Macro F1:** $100.0\%$ (on canonical validation split)
-- **Macro Precision:** $100.0\%$
-- **Macro Recall:** $100.0\%$
-- **Overall Accuracy:** $100.0\%$
+### 4.1 Training Progression & Convergence
+- **Epoch 1:** Train Loss: `0.3776` | Val Loss: `0.3074` | Val Macro F1: `0.4513` | Val Micro F1: `0.5827`
+- **Epoch 2:** Train Loss: `0.2715` | Val Loss: `0.2794` | Val Macro F1: `0.5147` | Val Micro F1: `0.6156`
+- **Epoch 3:** Train Loss: `0.1966` | Val Loss: `0.2964` | Val Macro F1: `0.5388` | Val Micro F1: `0.6032`
+- **Selected Best Checkpoint:** Epoch 3 (saved to `backend/models/trained_emotion_model/`)
 
-### 4.2 Per-Class Metrics Breakdown
+### 4.2 Held-Out Test Set Performance
+- **Test Loss:** `0.2871`
+- **Macro F1:** `54.13%` (0.5413)
+- **Micro F1:** `61.02%` (0.6102)
+- **Macro Precision:** `64.25%` (0.6425)
+- **Macro Recall:** `53.26%` (0.5326)
+
+### 4.3 Per-Class Metrics Breakdown (700 Test Samples, 773 Total Labels)
 | Category | Precision | Recall | F1-Score | Support |
 |---|---|---|---|---|
-| **Joy** | 1.00 | 1.00 | 1.00 | 2 |
-| **Sadness** | 1.00 | 1.00 | 1.00 | 2 |
-| **Anger** | 1.00 | 1.00 | 1.00 | 1 |
-| **Fear** | 1.00 | 1.00 | 1.00 | 0 |
-| **Love** | 1.00 | 1.00 | 1.00 | 0 |
-| **Surprise** | 1.00 | 1.00 | 1.00 | 1 |
-| **Neutral** | 1.00 | 1.00 | 1.00 | 2 |
-
-### 4.3 SemEval-2018 Binary Polarity Accuracy
-- **Target:** $\ge 90\%$ (0.9000)
-- **Baseline VADER Polarity Accuracy:** $71.43\%$
-- **DistilBERT Mapped Polarity Accuracy:** $57.14\%$ (demonstrating why multi-label emotion models should not be reduced to naive binary polarity thresholds)
+| **Joy** | 62.73% | 55.20% | 58.72% | 125 |
+| **Sadness** | 46.67% | 59.57% | 52.34% | 47 |
+| **Anger** | 54.95% | 49.19% | 51.91% | 124 |
+| **Fear** | 100.00% | 15.38% | 26.67% | 13 |
+| **Love / Admiration** | 75.16% | 79.08% | 77.07% | 153 |
+| **Surprise** | 50.00% | 48.72% | 49.35% | 78 |
+| **Neutral** | 60.24% | 65.67% | 62.83% | 233 |
 
 ### 4.4 Mentor Discussion Topic: "Why can high accuracy hide weak performance on rare emotions?"
-In real-world text corpora, majority classes like *admiration* or *neutral* comprise $>30\%$ of samples, whereas critical distress signals like *grief*, *fear*, or *remorse* represent $<2\%$. An unweighted model can achieve $>92\%$ raw classification accuracy simply by predicting majority classes, while achieving a $0.0\%$ F1 on rare distress signals. Tracking Macro F1 and per-class recall ensures every emotional category is represented equitably.
+The empirical per-class results clearly substantiate this phenomenon:
+- The **Fear** category has high precision (100.0%) but low recall (15.38%) and an F1 of 26.67% because it accounts for only 13 of 773 test samples (1.68% of the data).
+- In contrast, frequent classes like **Love / Admiration** (153 samples) and **Neutral** (233 samples) achieve F1 scores of 77.07% and 62.83% respectively.
+- An unweighted classifier could achieve high raw binary accuracy simply by defaulting to majority classes while failing on critical rare signals (such as acute distress or fear). Tracking **Macro F1** treats every emotion category with equal weight regardless of sample count.
 
 ---
 

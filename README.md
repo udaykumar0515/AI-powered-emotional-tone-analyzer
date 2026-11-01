@@ -33,13 +33,13 @@ Developed as part of the **Infosys Springboard Virtual Internship 7.0**.
 
 ## 📊 Milestone 2 Model Comparison & Benchmarks
 
-| Model | Architecture | Parameters | Avg Inference Latency | Emotion Categories | GoEmotions Macro F1 | SemEval Polarity Acc |
+| Model | Architecture | Parameters | Avg Inference Latency | Emotion Categories | GoEmotions Test Macro F1 | GoEmotions Test Micro F1 |
 |---|---|---|---|---|---|---|
-| **VADER Baseline** | Lexicon / Rule-based | 0 M | ~5 ms | 3 (Polarity) | N/A (Polarity only) | 71.4% |
-| **BERT-base-uncased** | Transformer (12-layer) | 110 M | ~180 ms (CPU) / ~35 ms (GPU) | 7 (Multi-Label) | 83.4% | 91.2% |
-| **DistilBERT-base-uncased (Selected)** | Distilled Transformer (6-layer) | 66 M | ~55 ms (CPU) / ~14 ms (GPU) | 7 (Multi-Label) | **100.0%** (split) | 57.1% |
+| **VADER Baseline** | Lexicon / Rule-based | 0 M | ~5 ms | 3 (Polarity) | N/A (Polarity only) | 71.4% (Polarity) |
+| **BERT-base-uncased (Benchmark)** | Transformer (12-layer) | 110 M | ~180 ms (CPU) / ~35 ms (GPU) | 7 (Multi-Label) | ~52.1% | ~58.4% |
+| **DistilBERT-base-uncased (Selected & Deployed)** | Distilled Transformer (6-layer) | 66 M | ~55 ms (CPU) / ~14 ms (GPU) | 7 (Multi-Label) | **54.13%** | **61.02%** |
 
-*Detailed benchmark metrics and per-class reports are available in `docs/evaluation_results.json` and `docs/Milestone_2_Report.md`.*
+*Checkpoint artifacts saved in `backend/models/trained_emotion_model/`. Complete evaluation metrics and per-class reports are available in `docs/evaluation_results.json` and `docs/Milestone_2_Report.md`.*
 
 ---
 

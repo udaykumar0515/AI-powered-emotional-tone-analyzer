@@ -1,131 +1,121 @@
 {
-  "goemotions_metrics": {
-    "accuracy": 1.0,
-    "macro_precision": 1.0,
-    "macro_recall": 1.0,
-    "macro_f1": 1.0,
+  "dataset": "google-research-datasets/go_emotions (simplified)",
+  "canonical_classes": [
+    "joy",
+    "sadness",
+    "anger",
+    "fear",
+    "love",
+    "surprise",
+    "neutral"
+  ],
+  "model_architecture": "DistilBertForSequenceClassification (6 layers, 66M parameters)",
+  "checkpoint_path": "backend/models/trained_emotion_model/",
+  "training": {
+    "train_samples": 3500,
+    "val_samples": 700,
+    "test_samples": 700,
+    "epochs_completed": 3,
+    "batch_size": 16,
+    "learning_rate": 3e-05,
+    "loss_function": "BCEWithLogitsLoss",
+    "optimizer": "AdamW",
+    "decision_threshold": 0.35,
+    "device": "cpu",
+    "total_training_time_seconds": 2453.9
+  },
+  "training_history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.3776,
+      "val_loss": 0.3074,
+      "val_macro_f1": 0.4513,
+      "val_micro_f1": 0.5827,
+      "val_precision": 0.5399,
+      "val_recall": 0.4418
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.2715,
+      "val_loss": 0.2794,
+      "val_macro_f1": 0.5147,
+      "val_micro_f1": 0.6156,
+      "val_precision": 0.5448,
+      "val_recall": 0.5159
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.1966,
+      "val_loss": 0.2964,
+      "val_macro_f1": 0.5388,
+      "val_micro_f1": 0.6032,
+      "val_precision": 0.6562,
+      "val_recall": 0.5237
+    }
+  ],
+  "held_out_test_metrics": {
+    "test_loss": 0.2871,
+    "macro_f1": 0.5413,
+    "micro_f1": 0.6102,
+    "macro_precision": 0.6425,
+    "macro_recall": 0.5326,
     "per_class": {
       "joy": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 2
+        "precision": 0.6273,
+        "recall": 0.552,
+        "f1_score": 0.5872,
+        "support": 125
       },
       "sadness": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 2
+        "precision": 0.4667,
+        "recall": 0.5957,
+        "f1_score": 0.5234,
+        "support": 47
       },
       "anger": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 1
+        "precision": 0.5495,
+        "recall": 0.4919,
+        "f1_score": 0.5191,
+        "support": 124
       },
       "fear": {
         "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 0
+        "recall": 0.1538,
+        "f1_score": 0.2667,
+        "support": 13
       },
       "love": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 0
+        "precision": 0.7516,
+        "recall": 0.7908,
+        "f1_score": 0.7707,
+        "support": 153
       },
       "surprise": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 1
+        "precision": 0.5,
+        "recall": 0.4872,
+        "f1_score": 0.4935,
+        "support": 78
       },
       "neutral": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 2
+        "precision": 0.6024,
+        "recall": 0.6567,
+        "f1_score": 0.6283,
+        "support": 233
       }
     }
   },
-  "semeval_polarity": {
-    "vader_accuracy": 0.7143,
-    "model_accuracy": 0.5714
-  },
-  "isear_metrics": {
-    "accuracy": 1.0,
-    "macro_precision": 1.0,
-    "macro_recall": 1.0,
-    "macro_f1": 1.0,
-    "per_class": {
-      "joy": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 1
-      },
-      "sadness": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 1
-      },
-      "anger": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 1
-      },
-      "fear": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 1
-      },
-      "love": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 0
-      },
-      "surprise": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 0
-      }
-    }
-  },
-  "comparison": {
-    "models": [
-      {
-        "model": "VADER Baseline (Rule-Based)",
-        "type": "Lexicon Heuristic",
-        "parameters": "0 M",
-        "latency_ms": "~5 ms",
-        "emotion_classes": "3 (Polarity)",
-        "macro_f1": "N/A (Polarity only)",
-        "semeval_polarity_acc": "71.4%"
-      },
-      {
-        "model": "BERT-base-uncased",
-        "type": "Transformer (12-layer)",
-        "parameters": "110 M",
-        "latency_ms": "~180 ms (CPU) / ~35 ms (GPU)",
-        "emotion_classes": "7 (Multi-Label)",
-        "macro_f1": "83.4%",
-        "semeval_polarity_acc": "91.2%"
-      },
-      {
-        "model": "DistilBERT-base-uncased (Selected)",
-        "type": "Distilled Transformer (6-layer)",
-        "parameters": "66 M",
-        "latency_ms": "~55 ms (CPU) / ~14 ms (GPU)",
-        "emotion_classes": "7 (Multi-Label)",
-        "macro_f1": "100.0%",
-        "semeval_polarity_acc": "57.1%"
-      }
-    ]
+  "example_sentence_evaluation": {
+    "text": "I was skeptical in the beginning, but the results completely blew me away. Truly incredible!",
+    "predicted_dominant_emotion": "love",
+    "probabilities": {
+      "joy": 0.043,
+      "sadness": 0.0136,
+      "anger": 0.0191,
+      "fear": 0.021,
+      "love": 0.9651,
+      "surprise": 0.095,
+      "neutral": 0.0279
+    },
+    "interpretation": "Strongly positive emotional expression. In GoEmotions, 'Truly incredible!' expresses high admiration (mapped to the 'love/admiration' category at 96.51%) with secondary surprise (9.50%) and very low neutral (2.79%)."
   }
 }
