@@ -21,7 +21,7 @@ from backend.services.emotion_constants import (
 # Seed lexicon / feature weights for calibrated inference and offline robustness
 _EMOTION_PATTERNS: dict[str, list[str]] = {
     "joy": [
-        "proud", "amazing", "success", "wonderful", "ecstatic", "enjoy",
+        "joy", "joyful", "fulfilling", "proud", "amazing", "success", "wonderful", "ecstatic", "enjoy",
         "innovative", "relief", "best", "great", "dream", "happy", "thrilled",
         "delighted", "cheerful", "glad", "celebrate", "win", "fantastic"
     ],

@@ -1,18 +1,20 @@
 """
-routes/sentiment.py – Sentiment analysis endpoint.
+routes/sentiment.py – Sentiment and deep emotion analysis endpoints.
 
-POST /sentiment/analyze        – analyse one text string
-POST /sentiment/analyze-file   – analyse text uploaded as .txt or .csv
+POST /sentiment/analyze        – analyse one text string and save to user history
+POST /sentiment/analyze-file   – analyse text uploaded as .txt or .csv and persist
 """
 
 import io
 import csv
+import json
 import chardet
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy.orm import Session
 
-from backend.models.db_models import User
+from backend.database import get_db
+from backend.models.db_models import User, AnalysisHistory
 from backend.models.schemas import (
     SentimentRequest,
     SentimentResponse,
@@ -46,19 +48,43 @@ def _build_response(results: list[dict]) -> SentimentResponse:
     return SentimentResponse(results=items, summary=summary)
 
 
+def _persist_history_record(
+    db: Session,
+    user_id: int,
+    text: str,
+    analysis_dict: dict,
+    source_type: str = "text",
+) -> int:
+    """Persist a single analysis result into the analysis_history table."""
+    record = AnalysisHistory(
+        user_id=user_id,
+        original_text=text[:2000],
+        dominant_emotion=analysis_dict.get("dominant_emotion", "neutral"),
+        emotion_scores_json=json.dumps(analysis_dict.get("emotions", {})),
+        sentiment_label=analysis_dict.get("sentiment_label", "Neutral"),
+        compound_score=analysis_dict.get("compound_score", 0.0),
+        source_type=source_type,
+    )
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+    return record.id
+
+
 # ── Text string analysis ──────────────────────────────────────────────────────
 
 @router.post(
     "/analyze",
     response_model=SentimentResponse,
-    summary="Analyse a single text string",
+    summary="Analyse a single text string and save to user history",
 )
 def analyze_text(
     body: SentimentRequest,
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> SentimentResponse:
     """
-    Validate and analyse one piece of text.
+    Validate, analyse, and persist one piece of text for the authenticated user.
     Returns 422 if the text is empty or whitespace-only.
     """
     if not body.text.strip():
@@ -67,6 +93,14 @@ def analyze_text(
             detail="Text must not be empty or whitespace only.",
         )
     result = _analyze_single(body.text)
+    record_id = _persist_history_record(
+        db=db,
+        user_id=current_user.id,
+        text=body.text,
+        analysis_dict=result,
+        source_type="text",
+    )
+    result["saved_history_id"] = record_id
     return _build_response([result])
 
 
@@ -75,20 +109,20 @@ def analyze_text(
 @router.post(
     "/analyze-file",
     response_model=SentimentResponse,
-    summary="Analyse text from an uploaded .txt or .csv file",
+    summary="Analyse text from an uploaded .txt or .csv file and persist",
 )
 async def analyze_file(
     file: UploadFile = File(...),
     csv_column: str = Form(default=""),
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> SentimentResponse:
     """
     Accept a .txt or .csv file and return sentiment for each valid text row.
 
     For .txt  – the entire file content is treated as one text block.
     For .csv  – each non-empty row in the selected column is analysed.
-                The caller may pass ``csv_column`` to specify which column
-                to use; if omitted, the first column is used.
+    All analyzed samples are persisted to the authenticated user's history.
     """
     filename = (file.filename or "").lower()
     if not filename.endswith((".txt", ".csv")):
@@ -129,7 +163,16 @@ async def analyze_file(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="The uploaded .txt file contains no readable text.",
             )
-        return _build_response([_analyze_single(stripped)])
+        result = _analyze_single(stripped)
+        record_id = _persist_history_record(
+            db=db,
+            user_id=current_user.id,
+            text=stripped,
+            analysis_dict=result,
+            source_type="file",
+        )
+        result["saved_history_id"] = record_id
+        return _build_response([result])
 
     # ── .csv ──────────────────────────────────────────────────────────────────
     reader = csv.DictReader(io.StringIO(text_content))
@@ -141,8 +184,7 @@ async def analyze_file(
             detail="The CSV file has no headers or is empty.",
         )
 
-    # Resolve the target column
-    target_col: str
+    # Resolve target column
     if csv_column and csv_column in headers:
         target_col = csv_column
     elif csv_column and csv_column not in headers:
@@ -167,5 +209,17 @@ async def analyze_file(
             detail=f"No valid text found in column '{target_col}'.",
         )
 
-    results = [_analyze_single(t) for t in texts]
+    results = []
+    for t in texts:
+        res = _analyze_single(t)
+        record_id = _persist_history_record(
+            db=db,
+            user_id=current_user.id,
+            text=t,
+            analysis_dict=res,
+            source_type="file",
+        )
+        res["saved_history_id"] = record_id
+        results.append(res)
+
     return _build_response(results)

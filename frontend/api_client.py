@@ -3,6 +3,7 @@ api_client.py – Thin HTTP wrapper around the FastAPI backend.
 
 All Streamlit pages call this module instead of making raw requests.
 It reads BACKEND_URL from environment (defaults to localhost:8000).
+Supports Milestone 1 & 2 Auth, Profile, Sentiment, and Analysis History endpoints.
 """
 
 import os
@@ -72,7 +73,7 @@ def update_profile(token: str, name: str) -> dict:
     return {"status_code": r.status_code, "data": r.json()}
 
 
-# ── Sentiment ─────────────────────────────────────────────────────────────────
+# ── Sentiment & Emotion ───────────────────────────────────────────────────────
 
 def analyze_text(token: str, text: str) -> dict:
     r = requests.post(
@@ -85,13 +86,41 @@ def analyze_text(token: str, text: str) -> dict:
 
 
 def analyze_file(token: str, file_bytes: bytes, filename: str, csv_column: str = "") -> dict:
-    # multipart/form-data – do not pass Content-Type header (requests sets boundary)
     auth_header = {"Authorization": f"Bearer {token}"}
     r = requests.post(
         f"{BASE_URL}/sentiment/analyze-file",
         files={"file": (filename, file_bytes, "application/octet-stream")},
         data={"csv_column": csv_column},
         headers=auth_header,
+        timeout=_TIMEOUT,
+    )
+    return {"status_code": r.status_code, "data": r.json()}
+
+
+# ── Analysis History (Milestone 2) ───────────────────────────────────────────
+
+def get_history(token: str, limit: int = 50, skip: int = 0) -> dict:
+    r = requests.get(
+        f"{BASE_URL}/history/?limit={limit}&skip={skip}",
+        headers=_headers(token),
+        timeout=_TIMEOUT,
+    )
+    return {"status_code": r.status_code, "data": r.json()}
+
+
+def get_history_item(token: str, history_id: int) -> dict:
+    r = requests.get(
+        f"{BASE_URL}/history/{history_id}",
+        headers=_headers(token),
+        timeout=_TIMEOUT,
+    )
+    return {"status_code": r.status_code, "data": r.json()}
+
+
+def delete_history_item(token: str, history_id: int) -> dict:
+    r = requests.delete(
+        f"{BASE_URL}/history/{history_id}",
+        headers=_headers(token),
         timeout=_TIMEOUT,
     )
     return {"status_code": r.status_code, "data": r.json()}

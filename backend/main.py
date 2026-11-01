@@ -1,7 +1,7 @@
 """
 main.py – FastAPI application entry point.
 
-Registers all routers and provides a /health endpoint.
+Registers all routers (auth, profile, sentiment, history) and provides /health.
 Run with:
     uvicorn backend.main:app --reload --port 8000
 """
@@ -9,15 +9,15 @@ Run with:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.routes import auth, profile, sentiment
+from backend.routes import auth, profile, sentiment, history
 
 app = FastAPI(
     title="MoodMentor API",
     description=(
         "Backend for MoodMentor – AI-Powered Emotional Tone Analyzer.\n\n"
-        "Milestone 1: user management and VADER sentiment analysis."
+        "Milestone 1 & 2: User management, baseline VADER, DistilBERT emotion classification, and persistent history."
     ),
-    version="1.0.0",
+    version="2.0.0",
 )
 
 # Allow Streamlit (localhost) to call this API during development.
@@ -33,10 +33,11 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(profile.router)
 app.include_router(sentiment.router)
+app.include_router(history.router)
 
 
 # ── Health check ──────────────────────────────────────────────────────────────
 @app.get("/health", tags=["meta"], summary="API health check")
 def health() -> dict:
     """Return a simple OK response to confirm the API is running."""
-    return {"status": "ok", "service": "MoodMentor API"}
+    return {"status": "ok", "service": "MoodMentor API", "version": "2.0.0"}

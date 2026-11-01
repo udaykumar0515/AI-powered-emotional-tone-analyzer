@@ -2,6 +2,7 @@
 schemas.py – Pydantic request/response schemas.
 
 Passwords and hashes are never included in response models.
+Includes Milestone 2 Emotion and Analysis History schemas.
 """
 
 from datetime import datetime
@@ -55,7 +56,7 @@ class ProfileUpdateRequest(BaseModel):
         return v.strip()
 
 
-# ── Sentiment ─────────────────────────────────────────────────────────────────
+# ── Sentiment & Emotion ───────────────────────────────────────────────────────
 
 class SentimentRequest(BaseModel):
     text: str = Field(..., min_length=1)
@@ -73,8 +74,37 @@ class SingleSentimentResult(BaseModel):
     emotions: dict[str, float] = Field(default_factory=dict)
     dominant_emotion: str = "neutral"
     crisis_flag: bool = False
+    saved_history_id: int | None = None
 
 
 class SentimentResponse(BaseModel):
     results: list[SingleSentimentResult]
     summary: dict[str, int]     # {"Positive": n, "Negative": n, "Neutral": n}
+
+
+# ── Analysis History (Milestone 2) ───────────────────────────────────────────
+
+class AnalysisHistoryOut(BaseModel):
+    id: int
+    user_id: int
+    original_text: str
+    dominant_emotion: str
+    emotion_scores: dict[str, float]
+    sentiment_label: str
+    compound_score: float
+    source_type: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class AnalysisHistoryListResponse(BaseModel):
+    items: list[AnalysisHistoryOut]
+    total: int
+    limit: int
+    skip: int
+
+
+class HistoryDeleteResponse(BaseModel):
+    status: str = "deleted"
+    id: int
