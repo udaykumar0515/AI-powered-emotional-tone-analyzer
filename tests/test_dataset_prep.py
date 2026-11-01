@@ -17,15 +17,15 @@ from scripts.prepare_datasets import clean_text, prepare_goemotions, prepare_sem
 
 
 def test_canonical_emotion_categories():
-    """Milestone 2 requires at least six emotion categories."""
-    assert len(EMOTION_LABELS) >= 6
+    """Milestone 2 requires at least six emotion categories (Joy, Sadness, Anger, Fear, Surprise, Neutral)."""
+    assert len(EMOTION_LABELS) == 6
     assert "joy" in EMOTION_LABELS
     assert "sadness" in EMOTION_LABELS
     assert "anger" in EMOTION_LABELS
     assert "fear" in EMOTION_LABELS
-    assert "love" in EMOTION_LABELS
     assert "surprise" in EMOTION_LABELS
     assert "neutral" in EMOTION_LABELS
+    assert "love" not in EMOTION_LABELS
 
 
 def test_goemotions_mapping_validity():
@@ -33,12 +33,17 @@ def test_goemotions_mapping_validity():
     assert len(GOEMOTIONS_MAPPING) >= 27
     for src_label, target_label in GOEMOTIONS_MAPPING.items():
         assert target_label in EMOTION_LABELS, f"Invalid target {target_label} for {src_label}"
+    # Verify affection labels map into joy
+    assert GOEMOTIONS_MAPPING["love"] == "joy"
+    assert GOEMOTIONS_MAPPING["admiration"] == "joy"
+    assert GOEMOTIONS_MAPPING["gratitude"] == "joy"
 
 
 def test_semeval_mapping_validity():
     """All SemEval labels must map to valid canonical categories."""
     for src_label, target_label in SEMEVAL_MAPPING.items():
         assert target_label in EMOTION_LABELS, f"Invalid target {target_label} for {src_label}"
+    assert SEMEVAL_MAPPING["love"] == "joy"
 
 
 def test_isear_mapping_validity():
@@ -59,25 +64,12 @@ def test_clean_text():
     assert clean_text(None) == ""
 
 
-def test_dataset_generation_and_splits(tmp_path):
-    """Verify JSONL output formatting and label vectors."""
-    ge = prepare_goemotions()
-    assert ge["train"] > 0
-    assert ge["val"] > 0
-    assert ge["test"] > 0
-
-    se = prepare_semeval()
-    assert se > 0
-
-    isear = prepare_isear()
-    assert isear > 0
-
-    # Verify formatting of written train split
-    train_file = Path("data/goemotions_train.jsonl")
-    assert train_file.exists()
-    with open(train_file, "r", encoding="utf-8") as f:
-        first_line = f.readline()
-        record = json.loads(first_line)
-        assert "text" in record
-        assert "labels" in record
-        assert len(record["labels"]) == len(EMOTION_LABELS)
+def test_prepare_goemotions_creates_splits(tmp_path, monkeypatch):
+    monkeypatch.setattr("scripts.prepare_datasets.DATA_DIR", tmp_path)
+    res = prepare_goemotions()
+    assert res["train"] > 0
+    assert res["val"] > 0
+    assert res["test"] > 0
+    assert (tmp_path / "goemotions_train.jsonl").exists()
+    assert (tmp_path / "goemotions_val.jsonl").exists()
+    assert (tmp_path / "goemotions_test.jsonl").exists()

@@ -13,7 +13,6 @@ _EMO_THEMES = {
     "sadness": {"fill": "#2b6cb0", "track": "#ebf3fa", "border": "#c5dbee"},
     "anger": {"fill": "#c53030", "track": "#fdf0f0", "border": "#f8c8c8"},
     "fear": {"fill": "#6b46c1", "track": "#f5eefb", "border": "#dfc6f8"},
-    "love": {"fill": "#c06c84", "track": "#fdf2f4", "border": "#f7cdd6"},
     "surprise": {"fill": "#d69e2e", "track": "#fff8ec", "border": "#fed7aa"},
     "neutral": {"fill": "#718096", "track": "#f3f4f6", "border": "#e5e7eb"},
 }
@@ -32,8 +31,10 @@ def _require_auth() -> bool:
 def _render_emotion_bars(emotions: dict) -> None:
     html_parts = []
     for emo, score in emotions.items():
+        if emo.lower() == "love":
+            continue
         theme = _EMO_THEMES.get(
-            emo.lower(), {"fill": "#c06c84", "track": "#ede7f1", "border": "#e0d6e6"}
+            emo.lower(), {"fill": "#2d6a4f", "track": "#eef7ed", "border": "#c7e9c0"}
         )
         pct = max(0, min(100, int(score * 100)))
         html_parts.append(
@@ -69,21 +70,21 @@ def _render_baseline_card(
         </div>
         <div style="background-color: #faf8f5; border: 1px solid #ebe5df; border-radius: 8px; padding: 14px 10px; text-align: center; margin-bottom: 12px;">
             <div style="font-size: 0.78rem; font-weight: 600; text-transform: uppercase; color: #6b7280; letter-spacing: 0.05em;">Compound Score</div>
-            <div style="font-size: 1.85rem; font-weight: 800; color: {comp_color}; margin-top: 2px;">{compound:+.4f}</div>
-            <div style="font-size: 0.76rem; color: #8c8fa1; margin-top: 2px;">Range: -1.0 (most negative) to +1.0 (most positive)</div>
+            <div style="font-size: 2.1rem; font-weight: 800; color: {comp_color}; margin: 2px 0;">{compound:+.4f}</div>
+            <div style="font-size: 0.75rem; color: #8c8fa1;">Range: -1.0 (most negative) to +1.0 (most positive)</div>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center;">
-            <div style="background: #ffffff; border: 1px solid #ebe5df; border-radius: 6px; padding: 8px 4px;">
-                <div style="font-size: 0.74rem; color: #6b7280; font-weight: 600; text-transform: uppercase;">Positive</div>
-                <div style="font-size: 1.15rem; font-weight: 800; color: #2d6a4f; margin-top: 2px;">{pos:.2f}</div>
+            <div style="background-color: #f7faf8; border: 1px solid #e1ebe3; border-radius: 6px; padding: 8px 4px;">
+                <div style="font-size: 0.72rem; font-weight: 600; color: #6b7280; text-transform: uppercase;">Positive</div>
+                <div style="font-size: 1.15rem; font-weight: 700; color: #2d6a4f; margin-top: 2px;">{pos:.2f}</div>
             </div>
-            <div style="background: #ffffff; border: 1px solid #ebe5df; border-radius: 6px; padding: 8px 4px;">
-                <div style="font-size: 0.74rem; color: #6b7280; font-weight: 600; text-transform: uppercase;">Negative</div>
-                <div style="font-size: 1.15rem; font-weight: 800; color: #b91c1c; margin-top: 2px;">{neg:.2f}</div>
+            <div style="background-color: #fdf7f7; border: 1px solid #fae3e3; border-radius: 6px; padding: 8px 4px;">
+                <div style="font-size: 0.72rem; font-weight: 600; color: #6b7280; text-transform: uppercase;">Negative</div>
+                <div style="font-size: 1.15rem; font-weight: 700; color: #b91c1c; margin-top: 2px;">{neg:.2f}</div>
             </div>
-            <div style="background: #ffffff; border: 1px solid #ebe5df; border-radius: 6px; padding: 8px 4px;">
-                <div style="font-size: 0.74rem; color: #6b7280; font-weight: 600; text-transform: uppercase;">Neutral</div>
-                <div style="font-size: 1.15rem; font-weight: 800; color: #4a4e69; margin-top: 2px;">{neu:.2f}</div>
+            <div style="background-color: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px; padding: 8px 4px;">
+                <div style="font-size: 0.72rem; font-weight: 600; color: #6b7280; text-transform: uppercase;">Neutral</div>
+                <div style="font-size: 1.15rem; font-weight: 700; color: #4b5563; margin-top: 2px;">{neu:.2f}</div>
             </div>
         </div>
     </div>
@@ -92,60 +93,71 @@ def _render_baseline_card(
 
 
 def _render_results(data: dict) -> None:
-    """Display transformer-focused emotion results with secondary baseline comparison."""
     results = data.get("results", [])
     summary = data.get("summary", {})
 
-    if len(results) > 1:
-        st.markdown("### Batch Analysis Summary")
-        cols = st.columns(3)
-        cols[0].metric("Positive Sentiment", summary.get("Positive", 0))
-        cols[1].metric("Negative Sentiment", summary.get("Negative", 0))
-        cols[2].metric("Neutral Sentiment", summary.get("Neutral", 0))
-        st.markdown("<hr style='margin: 1rem 0;'>", unsafe_allow_html=True)
-
+    st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
     st.markdown("### Analysis Results")
-    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
-    for i, r in enumerate(results, 1):
-        prefix = f"Sample #{i} — " if len(results) > 1 else ""
+    # High-level summary metrics
+    scol1, scol2, scol3, scol4 = st.columns(4)
+    with scol1:
+        st.metric("Total Processed", len(results))
+    with scol2:
+        st.metric("Positive (VADER)", summary.get("Positive", 0))
+    with scol3:
+        st.metric("Negative (VADER)", summary.get("Negative", 0))
+    with scol4:
+        st.metric("Neutral (VADER)", summary.get("Neutral", 0))
+
+    st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
+
+    # Detailed item results
+    for idx, r in enumerate(results, start=1):
+        dom = r.get("dominant_emotion", "neutral")
+        if dom.lower() == "love":
+            dom = "joy"
+        dom = dom.capitalize()
         label = r.get("sentiment_label", "Neutral")
-        compound = r.get("compound_score", 0.0)
-        dominant = r.get("dominant_emotion", "neutral").capitalize()
-        crisis = r.get("crisis_flag", False)
+        compound = float(r.get("compound_score", 0.0))
         emotions = r.get("emotions", {})
         history_id = r.get("saved_history_id")
+        crisis = r.get("crisis_flag", False)
 
-        header_title = f"{prefix}Dominant Tone: {dominant}  |  VADER: {label} ({compound:+.2f})"
+        with st.container():
+            st.markdown(f"#### Reflection #{idx}")
 
-        with st.expander(header_title, expanded=(len(results) == 1)):
             if crisis:
-                st.error(
-                    "⚠️ Safety Alert: The text contains indicators of severe emotional distress. "
-                    "If you or someone you know needs support, please connect with a trusted friend, "
-                    "licensed mental health professional, or crisis support lifeline."
+                st.markdown(
+                    """
+<div class="crisis-card">
+    <div style="font-size: 1.1rem; font-weight: 700; color: #7f1d1d; margin-bottom: 6px;">
+        ⚠️ Responsible AI Support Notice
+    </div>
+    <div style="color: #991b1b; font-size: 0.95rem; line-height: 1.45;">
+        Your text suggests significant distress. MoodMentor is an AI self-reflection companion and cannot substitute professional human care. 
+        If you or someone you know is struggling or in crisis, help is available. 
+        Reach out to a trusted counselor, employee wellness contact, or crisis support lifeline (988 in the US/Canada, or local emergency services).
+    </div>
+</div>
+""",
+                    unsafe_allow_html=True,
                 )
 
-            # 1. Main Transformer Emotion Focus
             st.markdown(
                 f"""
-<div class="result-hero-card">
-    <div style="font-size: 0.85rem; color: #5a5f73; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">
-        Primary Emotional Tone (DistilBERT)
-    </div>
-    <div style="display: flex; align-items: baseline; gap: 12px; margin-top: 4px;">
-        <span class="dominant-hero-pill emotion-{dominant.lower()}">{dominant}</span>
-        <span style="font-size: 0.9rem; color: #6b7280;">Analyzed: {now_str}</span>
-    </div>
+<div style="display: flex; gap: 12px; align-items: center; margin-bottom: 8px;">
+    <span style="font-size: 0.88rem; color: #6b7280; font-weight: 600;">Dominant Tone:</span>
+    <span class="emotion-pill emotion-{dom.lower()}">{dom}</span>
+    <span style="font-size: 0.88rem; color: #6b7280; font-weight: 600; margin-left: 12px;">Baseline Polarity:</span>
+    <span class="sentiment-pill sentiment-{label.lower()}">{label}</span>
 </div>
 """,
                 unsafe_allow_html=True,
             )
 
-            # Original Text
             st.markdown(
                 f"""
-<div style="font-size: 0.82rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Original Text</div>
 <div class="quote-card">
     "{r['original_text'][:500] + ('…' if len(r['original_text']) > 500 else '')}"
 </div>

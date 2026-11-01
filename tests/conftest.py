@@ -45,14 +45,26 @@ def setup_test_db():
 
 @pytest.fixture(autouse=True)
 def clean_users():
-    """Truncate the users table between tests to ensure isolation."""
+    """Truncate the users and analysis_history tables between tests to ensure isolation."""
     yield
     db = TestSessionLocal()
     try:
-        from backend.models.db_models import User
+        from backend.models.db_models import User, AnalysisHistory
+        db.query(AnalysisHistory).delete()
         db.query(User).delete()
         db.commit()
     finally:
+        db.close()
+
+
+@pytest.fixture
+def db_session():
+    """Yield a database session bound to the test in-memory SQLite engine."""
+    db = TestSessionLocal()
+    try:
+        yield db
+    finally:
+        db.rollback()
         db.close()
 
 

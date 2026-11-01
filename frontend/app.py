@@ -482,16 +482,6 @@ hr {
     -webkit-text-fill-color: #6930c3 !important;
 }
 
-.emotion-love {
-    background-color: #fdf2f4 !important;
-    color: #c06c84 !important;
-    border: 1px solid #f7cdd6 !important;
-}
-.emotion-love * {
-    color: #c06c84 !important;
-    -webkit-text-fill-color: #c06c84 !important;
-}
-
 .emotion-surprise {
     background-color: #fff8ec !important;
     color: #b45309 !important;

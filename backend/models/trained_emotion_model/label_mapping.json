@@ -4,18 +4,16 @@
     "1": "sadness",
     "2": "anger",
     "3": "fear",
-    "4": "love",
-    "5": "surprise",
-    "6": "neutral"
+    "4": "surprise",
+    "5": "neutral"
   },
   "label2id": {
     "joy": 0,
     "sadness": 1,
     "anger": 2,
     "fear": 3,
-    "love": 4,
-    "surprise": 5,
-    "neutral": 6
+    "surprise": 4,
+    "neutral": 5
   },
   "threshold": 0.35,
   "canonical_emotions": [
@@ -23,7 +21,6 @@
     "sadness",
     "anger",
     "fear",
-    "love",
     "surprise",
     "neutral"
   ]

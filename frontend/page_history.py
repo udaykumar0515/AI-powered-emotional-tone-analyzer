@@ -10,7 +10,6 @@ _EMO_THEMES = {
     "sadness": {"fill": "#2b6cb0", "track": "#ebf3fa", "border": "#c5dbee"},
     "anger": {"fill": "#c53030", "track": "#fdf0f0", "border": "#f8c8c8"},
     "fear": {"fill": "#6b46c1", "track": "#f5eefb", "border": "#dfc6f8"},
-    "love": {"fill": "#c06c84", "track": "#fdf2f4", "border": "#f7cdd6"},
     "surprise": {"fill": "#d69e2e", "track": "#fff8ec", "border": "#fed7aa"},
     "neutral": {"fill": "#718096", "track": "#f3f4f6", "border": "#e5e7eb"},
 }
@@ -29,8 +28,10 @@ def _require_auth() -> bool:
 def _render_emotion_bars(emotions: dict) -> None:
     html_parts = []
     for emo, score in emotions.items():
+        if emo.lower() == "love":
+            continue
         theme = _EMO_THEMES.get(
-            emo.lower(), {"fill": "#c06c84", "track": "#ede7f1", "border": "#e0d6e6"}
+            emo.lower(), {"fill": "#2d6a4f", "track": "#eef7ed", "border": "#c7e9c0"}
         )
         pct = max(0, min(100, int(score * 100)))
         html_parts.append(
@@ -123,7 +124,10 @@ def render() -> None:
 
     for item in items:
         rec_id = item["id"]
-        dom = item.get("dominant_emotion", "neutral").capitalize()
+        dom_raw = item.get("dominant_emotion", "neutral")
+        if dom_raw.lower() == "love":
+            dom_raw = "joy"
+        dom = dom_raw.capitalize()
         label = item.get("sentiment_label", "Neutral")
         created = item.get("created_at", "")[:16].replace("T", " ")
         source = item.get("source_type", "text").capitalize()

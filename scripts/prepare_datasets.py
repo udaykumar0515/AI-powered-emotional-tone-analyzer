@@ -2,11 +2,15 @@
 prepare_datasets.py – Acquire, clean, map, and split emotion datasets for Milestone 2.
 
 Supported datasets:
-1. GoEmotions (Reddit comments, 28 labels mapped to 7 target categories)
+1. GoEmotions (Reddit comments, 28 labels mapped to 6 canonical target categories)
 2. SemEval-2018 Task 1 Subtask E-c (Tweets, multi-label & polarity validation)
 3. ISEAR (Held-out benchmark across psychological self-reports)
 
-Saves clean splits to `data/` directory (ignored by git).
+Canonical target categories:
+[joy, sadness, anger, fear, surprise, neutral]
+(Pro-social affection/appreciation labels from GoEmotions/SemEval map into joy).
+
+Saves clean splits to `data/` directory.
 """
 
 import os
@@ -61,7 +65,7 @@ SEED_SAMPLES = [
     {"text": "Dreading the performance review meeting tomorrow morning.", "source_label": "nervousness", "dataset": "semeval"},
     {"text": "I was walking alone in a dark alley and heard footsteps behind me.", "source_label": "fear", "dataset": "isear"},
     
-    # Love / Affection
+    # Pro-social Affection / Appreciation (Mapped to Joy in 6-class taxonomy)
     {"text": "I deeply appreciate all the mentorship and kindness you showed me.", "source_label": "gratitude", "dataset": "goemotions"},
     {"text": "I have so much love and respect for my supportive teammates.", "source_label": "love", "dataset": "goemotions"},
     {"text": "Such inspiring work, I truly admire your dedication to wellness.", "source_label": "admiration", "dataset": "goemotions"},
@@ -149,7 +153,7 @@ def prepare_semeval():
         vector = [0.0] * len(EMOTION_LABELS)
         vector[EMOTION_TO_ID[target_label]] = 1.0
         
-        polarity = "positive" if target_label in ("joy", "love") else ("negative" if target_label in ("sadness", "anger", "fear") else "neutral")
+        polarity = "positive" if target_label in ("joy", "surprise") else ("negative" if target_label in ("sadness", "anger", "fear") else "neutral")
         
         mapped_records.append({
             "text": cleaned,

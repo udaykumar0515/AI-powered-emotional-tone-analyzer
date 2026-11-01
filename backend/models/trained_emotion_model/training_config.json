@@ -6,20 +6,19 @@
     "sadness",
     "anger",
     "fear",
-    "love",
     "surprise",
     "neutral"
   ],
-  "num_labels": 7,
+  "num_labels": 6,
   "threshold": 0.35,
   "loss_function": "BCEWithLogitsLoss",
   "optimizer": "AdamW",
-  "learning_rate": 3e-05,
-  "batch_size": 16,
-  "train_samples": 3500,
-  "val_samples": 700,
-  "test_samples": 700,
-  "total_training_time_seconds": 2453.86,
+  "learning_rate": 4e-05,
+  "batch_size": 32,
+  "train_samples": 2500,
+  "val_samples": 500,
+  "test_samples": 500,
+  "total_training_time_seconds": 995.76,
   "device": "cpu",
-  "timestamp": "2026-11-01 12:44:40 UTC"
+  "timestamp": "2026-11-01 13:33:02 UTC"
 }

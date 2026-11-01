@@ -16,8 +16,7 @@
     "2": "LABEL_2",
     "3": "LABEL_3",
     "4": "LABEL_4",
-    "5": "LABEL_5",
-    "6": "LABEL_6"
+    "5": "LABEL_5"
   },
   "initializer_range": 0.02,
   "label2id": {
@@ -26,8 +25,7 @@
     "LABEL_2": 2,
     "LABEL_3": 3,
     "LABEL_4": 4,
-    "LABEL_5": 5,
-    "LABEL_6": 6
+    "LABEL_5": 5
   },
   "max_position_embeddings": 512,
   "model_type": "distilbert",

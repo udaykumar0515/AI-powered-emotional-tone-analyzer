@@ -53,7 +53,11 @@ def render() -> None:
     top_emotion = "—"
     last_active = "Today"
     if history_items:
-        emotions = [item.get("dominant_emotion", "").capitalize() for item in history_items if item.get("dominant_emotion")]
+        emotions = [
+            ("Joy" if item.get("dominant_emotion", "").lower() == "love" else item.get("dominant_emotion", "").capitalize())
+            for item in history_items
+            if item.get("dominant_emotion")
+        ]
         if emotions:
             top_emotion = Counter(emotions).most_common(1)[0][0]
         first_date = history_items[0].get("created_at", "")[:10]
@@ -76,7 +80,7 @@ def render() -> None:
             f"""
 <div class="stat-card">
     <div class="stat-title">Top Detected Tone</div>
-    <div class="stat-value" style="color: #c06c84;">{top_emotion}</div>
+    <div class="stat-value" style="color: #2d6a4f;">{top_emotion}</div>
 </div>
 """,
             unsafe_allow_html=True,
@@ -121,7 +125,10 @@ def render() -> None:
             st.rerun()
     else:
         for item in history_items[:4]:
-            dom = item.get("dominant_emotion", "neutral").capitalize()
+            dom_raw = item.get("dominant_emotion", "neutral")
+            if dom_raw.lower() == "love":
+                dom_raw = "joy"
+            dom = dom_raw.capitalize()
             created = item.get("created_at", "")[:16].replace("T", " ")
             text_preview = item.get("original_text", "")[:120] + ("…" if len(item.get("original_text", "")) > 120 else "")
             source = item.get("source_type", "text").capitalize()
@@ -150,4 +157,3 @@ def render() -> None:
         "🌿 **MoodMentor Wellness Note:** Emotion classification is an AI-assisted tool designed for self-reflection "
         "and general workplace wellness. It does not provide medical diagnoses or psychological assessments."
     )
-

@@ -46,3 +46,4 @@ data/
 *.safetensors
 *.onnx
 *.pdf
+backend/models/trained_emotion_model_7class/

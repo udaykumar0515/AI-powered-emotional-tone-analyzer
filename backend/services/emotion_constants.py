@@ -2,21 +2,20 @@
 emotion_constants.py – Canonical emotion taxonomy, label mappings, and safety guardrails.
 
 Supports Milestone 2 requirements:
-- At least 6 emotion categories (here 6 core emotions + neutral)
-- GoEmotions mapping
+- Exactly 6 canonical emotion categories (Ekman's 5 core emotions + neutral: Joy, Sadness, Anger, Fear, Surprise, Neutral)
+- GoEmotions mapping (with prosocial affection mapped into Joy)
 - SemEval-2018 Task 1 mapping
 - ISEAR mapping
 - Safety escalation keywords (Responsible AI Guardrails)
 """
 
-# Canonical 7 emotion classes for MoodMentor Milestone 2
-# (6 core emotional tones + neutral baseline)
+# Canonical 6 emotion classes for MoodMentor Milestone 2
+# (Ekman 5 core emotions + neutral baseline: Joy, Sadness, Anger, Fear, Surprise, Neutral)
 EMOTION_LABELS: list[str] = [
     "joy",
     "sadness",
     "anger",
     "fear",
-    "love",
     "surprise",
     "neutral",
 ]
@@ -24,20 +23,32 @@ EMOTION_LABELS: list[str] = [
 EMOTION_TO_ID: dict[str, int] = {label: idx for idx, label in enumerate(EMOTION_LABELS)}
 ID_TO_EMOTION: dict[int, str] = {idx: label for label, idx in EMOTION_TO_ID.items()}
 
-# Mapping from GoEmotions 28 fine-grained labels to MoodMentor 7 categories
+# Mapping from GoEmotions 28 fine-grained labels to MoodMentor 6 canonical categories.
+# NOTE ON TAXONOMY DECISION:
+# In the 6-class taxonomy (Ekman core emotions + Neutral), positive pro-social affective
+# expressions ('love', 'admiration', 'caring', 'desire', 'gratitude') are intentionally
+# mapped into 'joy' (high positive valence, appreciation, and fulfillment) rather than
+# discarded. This retains all positive affective supervision signals in the dataset.
 GOEMOTIONS_MAPPING: dict[str, str] = {
-    # Joy / Happiness
+    # Joy / Happiness & Pro-social Positive Affect
     "joy": "joy",
     "amusement": "joy",
     "excitement": "joy",
     "pride": "joy",
     "relief": "joy",
     "optimism": "joy",
+    "love": "joy",
+    "admiration": "joy",
+    "caring": "joy",
+    "desire": "joy",
+    "gratitude": "joy",
+    "approval": "joy",
     # Sadness
     "sadness": "sadness",
     "disappointment": "sadness",
     "grief": "sadness",
     "remorse": "sadness",
+    "embarrassment": "sadness",
     # Anger
     "anger": "anger",
     "annoyance": "anger",
@@ -46,12 +57,6 @@ GOEMOTIONS_MAPPING: dict[str, str] = {
     # Fear
     "fear": "fear",
     "nervousness": "fear",
-    # Love / Affection
-    "love": "love",
-    "admiration": "love",
-    "caring": "love",
-    "desire": "love",
-    "gratitude": "love",
     # Surprise
     "surprise": "surprise",
     "realization": "surprise",
@@ -59,20 +64,19 @@ GOEMOTIONS_MAPPING: dict[str, str] = {
     "confusion": "surprise",
     # Neutral
     "neutral": "neutral",
-    "approval": "joy",
-    "embarrassment": "sadness",
 }
 
 # Mapping from SemEval-2018 Task 1 Subtask E-c (Affect in Tweets)
+# Note: 'love' and 'trust' are mapped to 'joy' (positive affect).
 SEMEVAL_MAPPING: dict[str, str] = {
     "joy": "joy",
     "sadness": "sadness",
     "anger": "anger",
     "fear": "fear",
-    "love": "love",
+    "love": "joy",
     "surprise": "surprise",
     "optimism": "joy",
-    "trust": "love",
+    "trust": "joy",
     "disgust": "anger",
     "anticipation": "surprise",
     "pessimism": "sadness",
@@ -92,7 +96,6 @@ ISEAR_MAPPING: dict[str, str] = {
 # Polarity mapping to evaluate SemEval binary polarity accuracy (target >= 90%)
 EMOTION_POLARITY: dict[str, str] = {
     "joy": "positive",
-    "love": "positive",
     "sadness": "negative",
     "anger": "negative",
     "fear": "negative",

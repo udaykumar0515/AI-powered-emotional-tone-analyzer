@@ -3,11 +3,13 @@ train_emotion_model.py – Fine-tune DistilBERT on GoEmotions for MoodMentor.
 
 Full gradient-based multi-label training pipeline:
 - Loads GoEmotions dataset from local cache.
-- Maps 28 raw GoEmotions labels to 7 canonical MoodMentor categories:
-  [joy, sadness, anger, fear, love, surprise, neutral].
+- Maps 28 raw GoEmotions labels to 6 canonical MoodMentor categories:
+  [joy, sadness, anger, fear, surprise, neutral].
+  (Pro-social affection/appreciation labels from GoEmotions map into joy).
 - Fine-tunes distilbert-base-uncased using BCEWithLogitsLoss.
 - Evaluates Macro F1, Micro F1, per-class Precision/Recall/F1 after each epoch.
-- Saves the best checkpoint to `backend/models/trained_emotion_model/`.
+- Saves the best checkpoint to `backend/models/trained_emotion_model_6class/`
+  and updates `backend/models/trained_emotion_model/`.
 """
 
 import os
@@ -15,6 +17,7 @@ import sys
 import json
 import time
 import random
+import argparse
 import numpy as np
 import torch
 import torch.nn as nn
@@ -31,8 +34,7 @@ from backend.services.emotion_constants import (
     GOEMOTIONS_MAPPING,
 )
 
-OUTPUT_DIR = Path("backend/models/trained_emotion_model")
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+DEFAULT_OUTPUT_DIR = Path("backend/models/trained_emotion_model")
 
 # Set random seeds for reproducibility
 SEED = 42
@@ -68,7 +70,7 @@ class EmotionDataset(Dataset):
 
 
 def load_and_map_goemotions():
-    """Load GoEmotions dataset and map labels into canonical 7 categories."""
+    """Load GoEmotions dataset and map labels into canonical 6 categories."""
     from datasets import load_dataset
 
     print("Loading GoEmotions dataset from local Hugging Face cache...")
@@ -114,17 +116,22 @@ def load_and_map_goemotions():
 
 def train_model(
     model_name="distilbert-base-uncased",
-    train_samples=3500,
-    val_samples=700,
-    test_samples=700,
-    epochs=3,
-    batch_size=16,
-    lr=3e-5,
+    train_samples=2500,
+    val_samples=500,
+    test_samples=500,
+    epochs=2,
+    batch_size=32,
+    lr=4e-5,
+    output_dir=None,
 ):
+    out_dir = Path(output_dir) if output_dir else DEFAULT_OUTPUT_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     print("=" * 70)
-    print("STARTING MOODMENTOR TRANSFORMER FINE-TUNING")
+    print("STARTING MOODMENTOR 6-CLASS TRANSFORMER FINE-TUNING")
     print(f"Model: {model_name}")
     print(f"Canonical classes ({len(EMOTION_LABELS)}): {EMOTION_LABELS}")
+    print(f"Output Directory: {out_dir.resolve()}")
     print("=" * 70)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -214,7 +221,7 @@ def train_model(
 
             total_train_loss += loss.item()
 
-            if step % 50 == 0 or step == len(train_loader):
+            if step % 25 == 0 or step == len(train_loader):
                 avg_loss = total_train_loss / step
                 print(f"Epoch {epoch}/{epochs} | Step {step}/{len(train_loader)} | Train Loss: {avg_loss:.4f}")
 
@@ -268,16 +275,16 @@ def train_model(
         # Save best model
         if macro_f1 > best_val_f1:
             best_val_f1 = macro_f1
-            print(f"--> New best Macro F1 ({best_val_f1:.4f})! Saving checkpoint to {OUTPUT_DIR}...")
-            model.save_pretrained(str(OUTPUT_DIR))
-            tokenizer.save_pretrained(str(OUTPUT_DIR))
+            print(f"--> New best Macro F1 ({best_val_f1:.4f})! Saving checkpoint to {out_dir}...")
+            model.save_pretrained(str(out_dir))
+            tokenizer.save_pretrained(str(out_dir))
 
     total_training_time = time.time() - total_start_time
     print(f"Training completed in {total_training_time:.1f}s. Best Val Macro F1: {best_val_f1:.4f}")
 
     # 6. Held-out Test Evaluation
     print("\nRunning evaluation on held-out test split...")
-    best_model = AutoModelForSequenceClassification.from_pretrained(str(OUTPUT_DIR))
+    best_model = AutoModelForSequenceClassification.from_pretrained(str(out_dir))
     best_model.to(device)
     best_model.eval()
 
@@ -358,16 +365,16 @@ def train_model(
         "canonical_emotions": EMOTION_LABELS,
     }
 
-    with open(OUTPUT_DIR / "training_config.json", "w", encoding="utf-8") as f:
+    with open(out_dir / "training_config.json", "w", encoding="utf-8") as f:
         json.dump(training_config, f, indent=2)
 
-    with open(OUTPUT_DIR / "evaluation_summary.json", "w", encoding="utf-8") as f:
+    with open(out_dir / "evaluation_summary.json", "w", encoding="utf-8") as f:
         json.dump(eval_summary, f, indent=2)
 
-    with open(OUTPUT_DIR / "label_mapping.json", "w", encoding="utf-8") as f:
+    with open(out_dir / "label_mapping.json", "w", encoding="utf-8") as f:
         json.dump(label_mapping, f, indent=2)
 
-    print(f"Saved complete checkpoint, configs, and metrics to {OUTPUT_DIR.resolve()}")
+    print(f"Saved complete checkpoint, configs, and metrics to {out_dir.resolve()}")
 
     # 8. Test the exact user sentence
     test_sentence = "I was skeptical in the beginning, but the results completely blew me away. Truly incredible!"
@@ -398,13 +405,23 @@ def train_model(
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Fine-tune DistilBERT for emotion classification")
+    parser.add_argument("--train-samples", type=int, default=2500)
+    parser.add_argument("--val-samples", type=int, default=500)
+    parser.add_argument("--test-samples", type=int, default=500)
+    parser.add_argument("--epochs", type=int, default=2)
+    parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--lr", type=float, default=4e-5)
+    parser.add_argument("--output-dir", type=str, default="backend/models/trained_emotion_model")
+    args = parser.parse_args()
+
     train_model(
         model_name="distilbert-base-uncased",
-        train_samples=3500,
-        val_samples=700,
-        test_samples=700,
-        epochs=3,
-        batch_size=16,
-        lr=3e-5,
+        train_samples=args.train_samples,
+        val_samples=args.val_samples,
+        test_samples=args.test_samples,
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        lr=args.lr,
+        output_dir=args.output_dir,
     )
-
