@@ -201,6 +201,64 @@ div[data-baseweb="tab-list"] button[aria-selected="true"] * {
     -webkit-text-fill-color: #4a2545 !important;
 }
 
+/* ── Streamlit Metric Visibility Fix ─────────────────────────────────────── */
+div[data-testid="stMetric"] {
+    background-color: #ffffff !important;
+    border: 1px solid #ebe5df !important;
+    border-radius: 8px !important;
+    padding: 0.65rem 0.85rem !important;
+    box-shadow: 0 1px 3px rgba(74, 37, 69, 0.03) !important;
+}
+
+div[data-testid="stMetricLabel"],
+div[data-testid="stMetricLabel"] *,
+div[data-testid="stMetricLabel"] p {
+    color: #6b7280 !important;
+    -webkit-text-fill-color: #6b7280 !important;
+    font-size: 0.80rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+}
+
+div[data-testid="stMetricValue"],
+div[data-testid="stMetricValue"] *,
+div[data-testid="stMetricValue"] div {
+    color: #4a2545 !important;
+    -webkit-text-fill-color: #4a2545 !important;
+    font-size: 1.55rem !important;
+    font-weight: 800 !important;
+}
+
+/* ── Streamlit Progress Bar Track (Warm soothing lilac, no pitch black) ────── */
+div[data-testid="stProgress"] > div > div,
+div[data-testid="stProgress"] > div,
+.stProgress > div > div > div {
+    background-color: #ede7f1 !important;
+    border-radius: 6px !important;
+    height: 9px !important;
+}
+
+div[data-testid="stProgress"] > div > div > div > div,
+.stProgress > div > div > div > div {
+    background-color: #c06c84 !important;
+    border-radius: 6px !important;
+    height: 9px !important;
+}
+
+/* ── Code Blocks (Clean soft background, no hacker black boxes) ───────────── */
+code {
+    background-color: #f6f2f8 !important;
+    color: #4a2545 !important;
+    -webkit-text-fill-color: #4a2545 !important;
+    border: 1px solid #e2d8e6 !important;
+    border-radius: 4px !important;
+    padding: 2px 7px !important;
+    font-family: inherit !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+}
+
 /* Expander & Card Styles */
 div[data-testid="stExpander"] {
     background-color: #ffffff !important;
@@ -225,12 +283,6 @@ hr {
     border: none;
     border-top: 1px solid #e8e2dc;
     margin: 1.25rem 0;
-}
-
-/* Progress bar fill colors */
-.stProgress > div > div > div > div {
-    background-color: #c06c84 !important;
-    border-radius: 4px !important;
 }
 
 /* Custom UI Cards */
@@ -289,6 +341,27 @@ hr {
     border-radius: 10px;
     padding: 1.1rem 1.25rem;
     margin-bottom: 1rem;
+}
+
+.quote-card {
+    background-color: #fdfcfe;
+    border: 1px solid #ebe5df;
+    border-left: 4px solid #c06c84;
+    border-radius: 4px 8px 8px 4px;
+    padding: 0.85rem 1.15rem;
+    font-style: italic;
+    color: #2b2d42;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin: 0.4rem 0 1rem 0;
+}
+
+.baseline-card {
+    background: #ffffff;
+    border: 1px solid #ebe5df;
+    border-radius: 10px;
+    padding: 1.1rem;
+    box-shadow: 0 1px 3px rgba(74, 37, 69, 0.03);
 }
 
 .profile-header-card {
@@ -350,7 +423,7 @@ hr {
     line-height: 1.5;
 }
 
-/* Emotion Pills */
+/* ── Emotion Pills ────────────────────────────────────────────────────────── */
 .emotion-pill {
     display: inline-block;
     padding: 3px 10px;
@@ -435,6 +508,46 @@ hr {
     border: 1px solid #e5e7eb !important;
 }
 .emotion-neutral * {
+    color: #4b5563 !important;
+    -webkit-text-fill-color: #4b5563 !important;
+}
+
+/* ── Sentiment Pills ──────────────────────────────────────────────────────── */
+.sentiment-pill {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.sentiment-positive {
+    background-color: #eef7ed !important;
+    color: #2d6a4f !important;
+    border: 1px solid #c7e9c0 !important;
+}
+.sentiment-positive * {
+    color: #2d6a4f !important;
+    -webkit-text-fill-color: #2d6a4f !important;
+}
+
+.sentiment-negative {
+    background-color: #fdf0f0 !important;
+    color: #b91c1c !important;
+    border: 1px solid #f8c8c8 !important;
+}
+.sentiment-negative * {
+    color: #b91c1c !important;
+    -webkit-text-fill-color: #b91c1c !important;
+}
+
+.sentiment-neutral {
+    background-color: #f3f4f6 !important;
+    color: #4b5563 !important;
+    border: 1px solid #e5e7eb !important;
+}
+.sentiment-neutral * {
     color: #4b5563 !important;
     -webkit-text-fill-color: #4b5563 !important;
 }

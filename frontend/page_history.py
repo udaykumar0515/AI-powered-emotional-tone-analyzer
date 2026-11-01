@@ -5,6 +5,16 @@ page_history.py – Dedicated persistent analysis history page for Milestone 2.
 import streamlit as st
 from frontend import api_client
 
+_EMO_THEMES = {
+    "joy": {"fill": "#2d6a4f", "track": "#eef7ed", "border": "#c7e9c0"},
+    "sadness": {"fill": "#2b6cb0", "track": "#ebf3fa", "border": "#c5dbee"},
+    "anger": {"fill": "#c53030", "track": "#fdf0f0", "border": "#f8c8c8"},
+    "fear": {"fill": "#6b46c1", "track": "#f5eefb", "border": "#dfc6f8"},
+    "love": {"fill": "#c06c84", "track": "#fdf2f4", "border": "#f7cdd6"},
+    "surprise": {"fill": "#d69e2e", "track": "#fff8ec", "border": "#fed7aa"},
+    "neutral": {"fill": "#718096", "track": "#f3f4f6", "border": "#e5e7eb"},
+}
+
 
 def _require_auth() -> bool:
     if not st.session_state.token:
@@ -14,6 +24,52 @@ def _require_auth() -> bool:
             st.rerun()
         return False
     return True
+
+
+def _render_emotion_bars(emotions: dict) -> None:
+    html_parts = []
+    for emo, score in emotions.items():
+        theme = _EMO_THEMES.get(
+            emo.lower(), {"fill": "#c06c84", "track": "#ede7f1", "border": "#e0d6e6"}
+        )
+        pct = max(0, min(100, int(score * 100)))
+        html_parts.append(
+            f"""
+        <div style="margin-bottom: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; font-size: 0.85rem;">
+                <span style="font-weight: 600; color: #2b2d42;">{emo.capitalize()}</span>
+                <span style="font-weight: 700; color: {theme['fill']};">{pct}%</span>
+            </div>
+            <div style="background-color: {theme['track']}; border: 1px solid {theme['border']}; border-radius: 6px; height: 9px; width: 100%; overflow: hidden;">
+                <div style="background-color: {theme['fill']}; width: {pct}%; height: 100%; border-radius: 6px;"></div>
+            </div>
+        </div>
+        """
+        )
+    st.markdown("".join(html_parts), unsafe_allow_html=True)
+
+
+def _render_baseline_card(label: str, compound: float) -> None:
+    pill_cls = f"sentiment-{label.lower()}"
+    comp_color = (
+        "#2d6a4f"
+        if compound >= 0.05
+        else ("#b91c1c" if compound <= -0.05 else "#4a2545")
+    )
+    html = f"""
+    <div class="baseline-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <span style="font-size: 0.82rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">VADER Polarity</span>
+            <span class="sentiment-pill {pill_cls}">{label}</span>
+        </div>
+        <div style="background-color: #faf8f5; border: 1px solid #ebe5df; border-radius: 8px; padding: 14px 10px; text-align: center;">
+            <div style="font-size: 0.78rem; font-weight: 600; text-transform: uppercase; color: #6b7280; letter-spacing: 0.05em;">Compound Score</div>
+            <div style="font-size: 1.85rem; font-weight: 800; color: {comp_color}; margin-top: 2px;">{compound:+.4f}</div>
+            <div style="font-size: 0.76rem; color: #8c8fa1; margin-top: 2px;">Scale: -1.0 to +1.0</div>
+        </div>
+    </div>
+    """
+    st.markdown(html, unsafe_allow_html=True)
 
 
 def render() -> None:
@@ -62,7 +118,7 @@ def render() -> None:
             st.rerun()
         return
 
-    st.markdown(f"**Total Records:** `{total}`")
+    st.markdown(f"**Total Saved Records:** `{total}`")
     st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
 
     for item in items:
@@ -79,23 +135,29 @@ def render() -> None:
 
         with st.expander(card_title, expanded=False):
             st.markdown(f"**Input Source:** `{source}`  •  **Record ID:** `#{rec_id}`")
-            st.markdown("**Original Text:**")
-            st.text(text)
+            st.markdown(
+                f"""
+<div class="quote-card" style="margin-top: 6px;">
+    "{text}"
+</div>
+""",
+                unsafe_allow_html=True,
+            )
 
-            col1, col2 = st.columns([1, 1])
+            col1, col2 = st.columns([1.1, 0.9])
             with col1:
                 st.markdown("#### Transformer Emotion Breakdown")
-                st.markdown(f"**Dominant:** <span class='emotion-pill emotion-{dom.lower()}'>{dom}</span>", unsafe_allow_html=True)
+                st.markdown(
+                    f"**Dominant:** <span class='emotion-pill emotion-{dom.lower()}'>{dom}</span>",
+                    unsafe_allow_html=True,
+                )
+                st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
                 if scores:
-                    for emo, val in scores.items():
-                        pct = int(val * 100)
-                        st.write(f"**{emo.capitalize()}** ({pct}%)")
-                        st.progress(min(1.0, max(0.0, float(val))))
+                    _render_emotion_bars(scores)
 
             with col2:
                 st.markdown("#### Baseline Sentiment")
-                st.metric("Compound Score", f"{compound:+.4f}")
-                st.markdown(f"**Classification:** `{label}`")
+                _render_baseline_card(label=label, compound=compound)
 
             st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
             if st.button(f"🗑️ Delete Record #{rec_id}", key=f"del_{rec_id}"):
@@ -105,4 +167,3 @@ def render() -> None:
                     st.rerun()
                 else:
                     st.error("Could not delete record.")
-
