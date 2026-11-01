@@ -1,5 +1,5 @@
 """
-page_login.py – Login page.
+page_login.py – User authentication page.
 """
 
 import streamlit as st
@@ -8,48 +8,58 @@ from frontend import api_client
 
 def render() -> None:
     if st.session_state.token:
-        st.session_state.page = "analysis"
+        st.session_state.page = "dashboard"
         st.rerun()
 
-    st.markdown("## Login")
-    st.markdown("Enter your registered email and password.")
-    st.markdown("---")
+    st.markdown(
+        """
+<div style="text-align: center; margin-bottom: 24px;">
+    <h2 style="color: #4a2545; margin: 0 0 6px 0;">Welcome Back</h2>
+    <p style="color: #5a5f73; font-size: 0.98rem; margin: 0;">Sign in to access your dashboard and reflections.</p>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
 
     with st.form("login_form"):
-        email = st.text_input("Email", placeholder="you@example.com")
-        password = st.text_input("Password", type="password")
-        submitted = st.form_submit_button("Login")
+        email = st.text_input("Work or Personal Email", placeholder="name@example.com")
+        password = st.text_input("Password", type="password", placeholder="••••••••")
+        submitted = st.form_submit_button("Sign In to MoodMentor", use_container_width=True)
 
     if submitted:
         if not email.strip() or not password:
-            st.error("Please fill in both fields.")
+            st.error("Please provide both your email address and password.")
             return
 
-        try:
-            resp = api_client.login(email.strip(), password)
-        except Exception:
-            st.error("Could not reach the backend. Is the server running?")
-            return
+        with st.spinner("Authenticating credentials…"):
+            try:
+                resp = api_client.login(email.strip(), password)
+            except Exception:
+                st.error("Could not reach backend API. Please verify the server is running.")
+                return
 
         if resp["status_code"] == 200:
             token = resp["data"]["access_token"]
             st.session_state.token = token
 
-            # Fetch user info
+            # Fetch user profile
             me = api_client.get_me(token)
             if me["status_code"] == 200:
                 st.session_state.user = me["data"]
 
-            st.success("Logged in successfully.")
-            st.session_state.page = "analysis"
+            st.success("Authentication successful. Redirecting to dashboard…")
+            st.session_state.page = "dashboard"
             st.rerun()
         elif resp["status_code"] == 401:
-            st.error("Incorrect email or password.")
+            st.error("Incorrect email or password. Please try again.")
         else:
-            st.error("Login failed. Please try again.")
+            st.error("Unable to sign in. Please verify your credentials.")
 
-    st.markdown("---")
-    st.markdown("Don't have an account?")
-    if st.button("Register", key="login_to_register"):
+    st.markdown("<hr style='margin: 1.75rem 0 1rem 0;'>", unsafe_allow_html=True)
+    st.markdown(
+        "<div style='text-align: center; color: #5a5f73; font-size: 0.92rem; margin-bottom: 8px;'>New to MoodMentor?</div>",
+        unsafe_allow_html=True,
+    )
+    if st.button("Create an account", key="login_to_register", use_container_width=True):
         st.session_state.page = "register"
         st.rerun()

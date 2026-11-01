@@ -149,3 +149,4 @@ def test_analyze_text_auto_persists(db_session, user_alice):
     assert record is not None
     assert record.user_id == user_alice.id
     assert record.dominant_emotion in ("joy", "love")
+

@@ -1,5 +1,5 @@
 """
-page_register.py – Registration page.
+page_register.py – User registration page.
 """
 
 import re
@@ -11,30 +11,35 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 def render() -> None:
     if st.session_state.token:
-        st.session_state.page = "analysis"
+        st.session_state.page = "dashboard"
         st.rerun()
 
-    st.markdown("## Create an account")
-    st.markdown("Fill in the details below to register.")
-    st.markdown("---")
+    st.markdown(
+        """
+<div style="text-align: center; margin-bottom: 24px;">
+    <h2 style="color: #4a2545; margin: 0 0 6px 0;">Create Your Account</h2>
+    <p style="color: #5a5f73; font-size: 0.98rem; margin: 0;">Begin reflecting on emotional tone and communication patterns.</p>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
 
     with st.form("register_form"):
-        name = st.text_input("Name", placeholder="Your full name")
-        email = st.text_input("Email", placeholder="you@example.com")
-        password = st.text_input("Password", type="password", help="At least 6 characters")
-        submitted = st.form_submit_button("Register")
+        name = st.text_input("Full Name", placeholder="e.g. Alex Morgan")
+        email = st.text_input("Email Address", placeholder="alex@company.com")
+        password = st.text_input("Create Password", type="password", placeholder="At least 6 characters")
+        submitted = st.form_submit_button("Create Account", use_container_width=True)
 
     if submitted:
-        # Client-side validation
         errors = []
         if not name.strip():
-            errors.append("Name is required.")
+            errors.append("Please enter your display name.")
         if not email.strip():
-            errors.append("Email is required.")
+            errors.append("Please enter a valid email address.")
         elif not _EMAIL_RE.match(email.strip()):
-            errors.append("Enter a valid email address.")
+            errors.append("The email format appears invalid.")
         if not password:
-            errors.append("Password is required.")
+            errors.append("Please provide a password.")
         elif len(password) < 6:
             errors.append("Password must be at least 6 characters.")
 
@@ -43,26 +48,30 @@ def render() -> None:
                 st.error(e)
             return
 
-        try:
-            resp = api_client.register(name.strip(), email.strip(), password)
-        except Exception:
-            st.error("Could not reach the backend. Is the server running?")
-            return
+        with st.spinner("Creating your private account…"):
+            try:
+                resp = api_client.register(name.strip(), email.strip(), password)
+            except Exception:
+                st.error("Could not reach backend API. Is the server running?")
+                return
 
         if resp["status_code"] == 201:
-            st.success("Account created. You can now log in.")
+            st.success("Account created successfully! Please sign in with your credentials.")
             st.session_state.page = "login"
             st.rerun()
         elif resp["status_code"] == 409:
-            st.error("An account with this email already exists.")
+            st.error("An account with this email address is already registered.")
         elif resp["status_code"] == 422:
-            detail = resp["data"].get("detail", "Validation error.")
+            detail = resp["data"].get("detail", "Validation error occurred.")
             st.error(f"Validation error: {detail}")
         else:
-            st.error("Registration failed. Please try again.")
+            st.error("Registration could not be completed. Please try again.")
 
-    st.markdown("---")
-    st.markdown("Already have an account?")
-    if st.button("Login", key="register_to_login"):
+    st.markdown("<hr style='margin: 1.75rem 0 1rem 0;'>", unsafe_allow_html=True)
+    st.markdown(
+        "<div style='text-align: center; color: #5a5f73; font-size: 0.92rem; margin-bottom: 8px;'>Already have an account?</div>",
+        unsafe_allow_html=True,
+    )
+    if st.button("Sign In instead", key="register_to_login", use_container_width=True):
         st.session_state.page = "login"
         st.rerun()
