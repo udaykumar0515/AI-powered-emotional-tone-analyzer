@@ -10,39 +10,16 @@ def render() -> None:
     st.markdown(
         """
 <div class="hero-card">
-    <div class="hero-tag">✨ Milestone 2 Active</div>
     <h1 class="hero-title">AI-Powered Emotional Tone Analyzer</h1>
     <p class="hero-sub">
         MoodMentor helps teams and individuals understand emotional expression with nuanced transformer 
         classification, responsible AI guardrails, and actionable self-reflection insights.
     </p>
 </div>
+<div style='height: 1.5rem;'></div>
 """,
         unsafe_allow_html=True,
     )
-
-    # Call to Action Buttons
-    col1, col2, col3 = st.columns([1, 1, 2])
-    with col1:
-        if st.session_state.token:
-            if st.button("🚀 Open Dashboard", key="btn_hero_dash", use_container_width=True):
-                st.session_state.page = "dashboard"
-                st.rerun()
-        else:
-            if st.button("🔑 Sign In", key="btn_hero_login", use_container_width=True):
-                st.session_state.page = "login"
-                st.rerun()
-    with col2:
-        if not st.session_state.token:
-            if st.button("✨ Create Account", key="btn_hero_reg", use_container_width=True):
-                st.session_state.page = "register"
-                st.rerun()
-        else:
-            if st.button("📝 Analyze Text", key="btn_hero_analyze", use_container_width=True):
-                st.session_state.page = "analysis"
-                st.rerun()
-
-    st.markdown("<div style='height: 2rem;'></div>", unsafe_allow_html=True)
 
     # Core Capabilities Grid
     st.markdown("<h3 style='text-align: center; color: #4a2545; margin-bottom: 1.5rem;'>Platform Capabilities</h3>", unsafe_allow_html=True)

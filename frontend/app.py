@@ -29,9 +29,12 @@ header[data-testid="stHeader"] {
 }
 
 .block-container {
-    max-width: 980px !important;
-    padding-top: 3.0rem !important;
-    padding-bottom: 4rem !important;
+    max-width: 95% !important;
+    width: 95% !important;
+    padding-top: 1.8rem !important;
+    padding-bottom: 3.5rem !important;
+    padding-left: 2rem !important;
+    padding-right: 2rem !important;
     margin: 0 auto !important;
 }
 
