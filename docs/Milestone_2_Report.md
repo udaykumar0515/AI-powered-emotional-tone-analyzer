@@ -16,11 +16,11 @@ Milestone 2 elevates the MoodMentor platform from broad positive/negative/neutra
 Key achievements delivered in Milestone 2:
 1. **Multi-Label Emotion Classification:** Continuous confidence scores $[0.0, 1.0]$ across 6 canonical categories: **Joy, Sadness, Anger, Fear, Surprise, Neutral** (Ekman 5 core emotions + neutral baseline).
 2. **Love Category Fully Eliminated:** Former love, admiration, caring, desire, and gratitude signals are mapped into `joy` (pro-social positive affect), preserving positive supervision signals without retaining love as an independent category.
-3. **Targeted Iterative Model Improvements (v1 → v2 → v3):**
-   - **Model v1 Baseline:** 2,500 samples, unweighted loss. Severe minority class collapse (**Fear F1: 0.0%**, **Macro F1: 52.0%**).
-   - **Model v2 Baseline:** 5,057 samples, weighted BCE loss + threshold tuning. Fear recovered to **58.8%**, but precision dropped across weak classes (**Macro F1: 61.0%**).
-   - **Model v3 (Promoted Production Model):** 8,228 unique training samples (100% of all 726 Fear samples, 1,500 each for Sadness, Anger, Surprise), calibrated sequence length (`max_length=64`), damped positive class weights, and validation-tuned thresholds. Achieved **67.64% Macro F1**, **70.16% Micro F1**, **80.9% Joy F1**, and **71.4% Fear F1** on the held-out 500-sample test set.
-4. **Clean Model Directory & Storage Architecture:** Removed over 800 MB of obsolete, duplicate model weights (`trained_emotion_model_7class`, `trained_emotion_model_v1_backup`, and duplicate v3 weights), retaining only the active production model (`trained_emotion_model/`) and the rollback model (`trained_emotion_model_v2/`).
+3. **Targeted Iterative Model Improvements:**
+   - **Initial Baseline Model:** 2,500 samples, unweighted loss. Severe minority class collapse (**Fear F1: 0.0%**, **Macro F1: 52.0%**).
+   - **Intermediate Tuning Baseline:** 5,057 samples, weighted BCE loss + threshold tuning. Fear recovered to **58.8%**, but precision dropped across weak classes (**Macro F1: 61.0%**).
+   - **Final Production Model:** 8,228 unique training samples (100% of all 726 Fear samples, 1,500 each for Sadness, Anger, Surprise), calibrated sequence length (`max_length=64`), damped positive class weights, and validation-tuned thresholds. Achieved **67.64% Macro F1**, **70.16% Micro F1**, **80.9% Joy F1**, and **71.4% Fear F1** on the held-out 500-sample test set.
+4. **Clean Model Directory & Storage Architecture:** Removed over 1 GB of obsolete, duplicate model weights, retaining strictly the single active production model in `backend/models/trained_emotion_model/`.
 5. **Modern Minimalist User Experience:** Clean centered auth card design with vibrant purple/indigo action buttons, soft lavender icon badges, and full-width scaled application layout.
 6. **Automated Verification:** 100% of the comprehensive test suite (**83 of 83 unit and integration tests**) passing cleanly.
 
@@ -32,7 +32,7 @@ Key achievements delivered in Milestone 2:
 |---|---|---|---|---|---|
 | **VADER Baseline** | Rule-Based / Lexicon | 0 M | ~5 ms | 3 Polarity Labels | Retained baseline for comparative analysis |
 | **BERT-base-uncased** | 12-layer Transformer | 110 M | ~180 ms (CPU) / ~35 ms (GPU) | 6 Multi-Label | Architectural benchmark |
-| **DistilBERT-base-uncased (Selected)** | 6-layer Distilled Transformer | 66 M | ~45 ms (CPU) / ~12 ms (GPU) | 6 Multi-Label | **Primary production model (v3)** |
+| **DistilBERT-base-uncased (Selected)** | 6-layer Distilled Transformer | 66 M | ~45 ms (CPU) / ~12 ms (GPU) | 6 Multi-Label | **Primary production model** |
 
 ### Comparison Against RoBERTa & Hardware Feasibility
 - **RoBERTa-base (125M parameters):** While RoBERTa offers strong contextual representations, it incurs ~3× the computational latency on CPU-only infrastructure without providing significant multi-label advantages on short sentence domains.
@@ -66,10 +66,10 @@ In this 6-emotion canonical taxonomy, positive pro-social affective expressions 
 
 ## 4. Empirical Evaluation Results & Iterative Model Progression
 
-### 4.1 Side-by-Side Evaluation: Model v1 vs. Model v2 vs. Model v3
+### 4.1 Side-by-Side Evaluation: Model Progression
 Evaluated on the **exact same held-out test split of 500 samples** (538 multi-label positive annotations) with random seed $42$:
 
-| Metric | Model v1 (Initial 6-class) | Model v2 (Imbalance Fix) | **Model v3 (Promoted Production)** | Net Gain (v3 vs v2) |
+| Metric | Initial Baseline | Intermediate Tuning | **Production Model** | Net Gain |
 |---|---:|---:|---:|---:|
 | **Macro F1** | 52.0% | 61.0% | **67.64%** | **+6.64%** |
 | **Micro F1** | 65.6% | 66.2% | **70.16%** | **+3.96%** |
@@ -81,7 +81,7 @@ Evaluated on the **exact same held-out test split of 500 samples** (538 multi-la
 
 ### 4.2 Per-Class Precision, Recall, F1, and Support Breakdown
 
-| Emotion Category | Model v1 F1 | Model v2 F1 | Model v3 Precision | Model v3 Recall | **Model v3 F1** | Test Support |
+| Emotion Category | Initial Baseline F1 | Intermediate F1 | Production Precision | Production Recall | **Production F1** | Test Support |
 |---|---:|---:|---:|---:|---:|---:|
 | **Joy** | 77.1% | 79.4% | **79.5%** | **82.4%** | **80.9%** | 193 |
 | **Sadness** | 54.2% | 48.4% | **53.8%** | **65.6%** | **59.2%** | 32 |
@@ -122,7 +122,7 @@ Analysis of prediction discrepancies on the held-out test split revealed the fol
 - **Random Seed:** `SEED = 42` (recorded and fixed across all sampling, model init, and shuffling)
 - **Exact Reproduction Command:**
   ```bash
-  python scripts/train_emotion_model_v3.py
+  python scripts/train_emotion_model.py
   ```
 
 ---
@@ -133,23 +133,22 @@ In accordance with strict cleanup requirements, all obsolete experimental artifa
 
 | Item | Action | File Size | Reason |
 |---|---|---|---|
-| `backend/models/trained_emotion_model/` | **Retained (Promoted)** | 268 MB | Primary production model (v3 checkpoint with optimal thresholds) |
-| `backend/models/trained_emotion_model_v2/` | **Retained (Rollback)** | 268 MB | Previous known-good model checkpoint for instant rollback capability |
+| `backend/models/trained_emotion_model/` | **Retained (Production)** | 268 MB | Primary canonical production model with calibrated thresholds |
+| `backend/models/trained_emotion_model_v2/` | **Deleted** | ~268 MB | Obsolete intermediate checkpoint purged; only canonical model retained |
 | `backend/models/trained_emotion_model_7class/` | **Deleted** | ~268 MB | Obsolete 7-class checkpoint from before Love removal; unreferenced |
-| `backend/models/trained_emotion_model_v1_backup/` | **Deleted** | ~268 MB | Obsolete v1 checkpoint with 0.0% Fear F1; superseded by v2 rollback |
-| `backend/models/trained_emotion_model_v3/` | **Deleted** | ~268 MB | Redundant duplicate weights; promoted into `trained_emotion_model/` |
-| `scripts/train_emotion.py` | **Deleted** | 3.8 KB | Legacy Milestone 1 script; superseded by official training pipeline |
-| `scripts/train_emotion_model_v3.py` | **Retained** | 22 KB | Official reproducible training script |
+| `backend/models/trained_emotion_model_v1_backup/` | **Deleted** | ~268 MB | Obsolete initial checkpoint with 0.0% Fear F1; purged |
+| `backend/models/trained_emotion_model_v3/` | **Deleted** | ~268 MB | Redundant duplicate weights; canonicalized into `trained_emotion_model/` |
+| `scripts/train_emotion_model.py` | **Retained** | 22 KB | Official reproducible training pipeline |
 | `scripts/evaluate_models.py` | **Retained** | 8.8 KB | Official benchmark evaluation script with genuine transformer inference |
 | `evaluation_summary.json` | **Retained** | 8.5 KB | Machine-readable benchmark evaluation summary at root |
 
-**Net Storage Reclaimed:** Over **800 MB** of redundant model weights and dead code purged, leaving a clean, two-model architecture (`trained_emotion_model/` and `trained_emotion_model_v2/`).
+**Net Storage Reclaimed:** Over **1.0 GB** of redundant model weights and legacy scripts purged, leaving a single canonical model directory (`trained_emotion_model/`).
 
 ---
 
 ## 6. Verification & Automated Test Results
 
-The entire automated test suite was executed against the promoted model and production FastAPI backend:
+The entire automated test suite was executed against the canonical model and production FastAPI backend:
 
 ```bash
 python -m pytest tests/ -v
@@ -176,26 +175,25 @@ python -m pytest tests/ -v
 
 ## 7. Deliverables Checklist & Exact Commands
 
-1. **Active Checkpoint Path:** `backend/models/trained_emotion_model/`
-2. **Rollback Checkpoint Path:** `backend/models/trained_emotion_model_v2/`
-3. **Machine-Readable Metrics:** `evaluation_summary.json` and `backend/models/trained_emotion_model/evaluation_summary.json`
-4. **Reproduce Training:**
+1. **Active Canonical Model Path:** `backend/models/trained_emotion_model/`
+2. **Machine-Readable Metrics:** `evaluation_summary.json` and `backend/models/trained_emotion_model/evaluation_summary.json`
+3. **Reproduce Training:**
    ```bash
-   python scripts/train_emotion_model_v3.py
+   python scripts/train_emotion_model.py
    ```
-5. **Reproduce Evaluation:**
+4. **Reproduce Evaluation:**
    ```bash
    python scripts/evaluate_models.py
    ```
-6. **Run Full Test Suite:**
+5. **Run Full Test Suite:**
    ```bash
    python -m pytest tests/ -v
    ```
-7. **Launch Production Backend:**
+6. **Launch Production Backend:**
    ```bash
    python -m uvicorn backend.main:app --reload --port 8000
    ```
-8. **Launch Streamlit Frontend:**
+7. **Launch Streamlit Frontend:**
    ```bash
    python -m streamlit run frontend/app.py --server.port 8501
    ```

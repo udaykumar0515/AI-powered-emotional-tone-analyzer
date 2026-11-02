@@ -1,5 +1,4 @@
 {
-  "version": "v3",
   "base_model": "distilbert-base-uncased",
   "best_epoch": 1,
   "best_val_macro_f1": 0.6472166666666667,
@@ -343,5 +342,6 @@
       "duration_seconds": 731.8
     }
   ],
-  "total_training_time_seconds": 2960.1
+  "total_training_time_seconds": 2960.1,
+  "model": "production"
 }

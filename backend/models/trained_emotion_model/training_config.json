@@ -1,6 +1,5 @@
 {
   "model_architecture": "DistilBertForSequenceClassification",
-  "version": "v3",
   "base_model": "distilbert-base-uncased",
   "canonical_emotions": [
     "joy",

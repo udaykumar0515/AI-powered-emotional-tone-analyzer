@@ -430,6 +430,35 @@ hr {
     justify-content: center;
 }
 
+
+.hero-card {
+    text-align: center;
+    padding: 3.25rem 2.5rem 2.5rem 2.5rem;
+    background: linear-gradient(180deg, #ffffff 0%, #fbf9fc 100%);
+    border: 1px solid #ebe5df;
+    border-radius: 18px;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+    width: 100%;
+}
+
+.hero-title {
+    font-size: 2.85rem !important;
+    font-weight: 800 !important;
+    color: #4a2545 !important;
+    letter-spacing: -0.025em !important;
+    margin: 0 0 1rem 0 !important;
+    line-height: 1.2 !important;
+}
+
+.hero-sub {
+    font-size: 1.18rem !important;
+    color: #4a4e69 !important;
+    max-width: 840px !important;
+    margin: 0 auto !important;
+    line-height: 1.65 !important;
+}
+
 .landing-hero {
     text-align: center;
     padding: 2.75rem 1.5rem;
@@ -627,15 +656,17 @@ def nav_bar() -> None:
             st.session_state.user = None
             go("home")
     else:
-        cols = st.columns([5.0, 1.35, 1.35], vertical_alignment="center")
+        cols = st.columns([4.2, 1.1, 1.25, 1.35], vertical_alignment="center")
         with cols[0]:
             st.markdown(
                 "<div class='nav-brand'>💙 MoodMentor</div>",
                 unsafe_allow_html=True,
             )
-        if cols[1].button("Login", key="nav_login", use_container_width=True, type="primary" if curr == "login" else "secondary"):
+        if cols[1].button("Home", key="nav_home", use_container_width=True, type="primary" if curr == "home" else "secondary"):
+            go("home")
+        if cols[2].button("Sign In", key="nav_login", use_container_width=True, type="primary" if curr == "login" else "secondary"):
             go("login")
-        if cols[2].button("Register", key="nav_register", use_container_width=True, type="primary" if curr == "register" else "secondary"):
+        if cols[3].button("Get Started", key="nav_register", use_container_width=True, type="primary" if curr == "register" else "secondary"):
             go("register")
     st.markdown("<hr style='margin: 1.0rem 0 1.5rem 0;'>", unsafe_allow_html=True)
 

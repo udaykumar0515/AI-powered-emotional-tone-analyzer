@@ -1,15 +1,16 @@
 """
-train_emotion_model.py – Fine-tune DistilBERT on GoEmotions for MoodMentor.
+train_emotion_model.py – DistilBERT Fine-Tuning, Threshold Calibration, and Benchmark Evaluation for MoodMentor.
 
-Full gradient-based multi-label training pipeline:
-- Loads GoEmotions dataset from local cache.
-- Maps 28 raw GoEmotions labels to 6 canonical MoodMentor categories:
-  [joy, sadness, anger, fear, surprise, neutral].
-  (Pro-social affection/appreciation labels from GoEmotions map into joy).
-- Fine-tunes distilbert-base-uncased using BCEWithLogitsLoss.
-- Evaluates Macro F1, Micro F1, per-class Precision/Recall/F1 after each epoch.
-- Saves the best checkpoint to `backend/models/trained_emotion_model_6class/`
-  and updates `backend/models/trained_emotion_model/`.
+Milestone 2 Model Improvement:
+- Starts from base pretrained `distilbert-base-uncased`.
+- Exact 6-class canonical emotion taxonomy: [joy, sadness, anger, fear, surprise, neutral].
+- Direct local arrow dataset loading from local cache (zero network calls, zero file locking issues).
+- High-efficiency sequence representation: max_length=64 (covers >99% of GoEmotions comments).
+- Scaled training subset: ~8,400 diverse samples (including all 726 Fear samples, balanced across other 5 classes).
+- Calibrated BCEWithLogitsLoss positive weights to curb false positives while retaining high recall.
+- Per-class threshold tuning on validation data only.
+- Evaluation on the exact held-out 500-sample test set (held-out test benchmark).
+- Output: backend/models/trained_emotion_model/
 """
 
 import os
@@ -17,280 +18,223 @@ import sys
 import json
 import time
 import random
-import argparse
+from pathlib import Path
+
 import numpy as np
 import torch
 import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
-from pathlib import Path
-from sklearn.metrics import f1_score, precision_score, recall_score, classification_report
-from transformers import AutoTokenizer, AutoModelForSequenceClassification
+from sklearn.metrics import (
+    f1_score,
+    precision_score,
+    recall_score,
+    classification_report,
+    accuracy_score,
+    hamming_loss,
+)
+from transformers import AutoTokenizer, AutoModelForSequenceClassification, get_linear_schedule_with_warmup
+from datasets import Dataset as HFDataset
 
-# Ensure backend can be imported
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# Enforce offline mode
+os.environ["HF_DATASETS_OFFLINE"] = "1"
+os.environ["TRANSFORMERS_OFFLINE"] = "1"
+
+# Project root path
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
+
 from backend.services.emotion_constants import (
     EMOTION_LABELS,
     EMOTION_TO_ID,
     GOEMOTIONS_MAPPING,
 )
 
-DEFAULT_OUTPUT_DIR = Path("backend/models/trained_emotion_model")
+OUTPUT_DIR = ROOT_DIR / "backend" / "models" / "trained_emotion_model"
+BASE_MODEL_NAME = "distilbert-base-uncased"
+ARROW_CACHE_DIR = Path(r"D:\hf_cache\datasets\google-research-datasets___go_emotions\simplified\0.0.0\add492243ff905527e67aeb8b80c082af02207c3")
 
-# Set random seeds for reproducibility
 SEED = 42
 random.seed(SEED)
 np.random.seed(SEED)
 torch.manual_seed(SEED)
 
 
-class EmotionDataset(Dataset):
-    """PyTorch Dataset for multi-label emotion classification."""
+class PretokenizedEmotionDataset(Dataset):
+    """Memory-resident pre-tokenized tensor dataset."""
 
-    def __init__(self, texts, labels, tokenizer, max_length=128):
-        self.texts = texts
-        self.labels = labels
-        self.tokenizer = tokenizer
-        self.max_length = max_length
+    def __init__(self, encodings, labels):
+        self.input_ids = encodings["input_ids"]
+        self.attention_mask = encodings["attention_mask"]
+        self.labels = torch.tensor(labels, dtype=torch.float)
 
     def __len__(self):
-        return len(self.texts)
+        return len(self.labels)
 
     def __getitem__(self, idx):
-        text = str(self.texts[idx])
-        encoding = self.tokenizer(
-            text,
-            truncation=True,
-            padding="max_length",
-            max_length=self.max_length,
-            return_tensors="pt",
-        )
-        item = {key: val.squeeze(0) for key, val in encoding.items()}
-        item["labels"] = torch.tensor(self.labels[idx], dtype=torch.float)
-        return item
+        return {
+            "input_ids": self.input_ids[idx],
+            "attention_mask": self.attention_mask[idx],
+            "labels": self.labels[idx],
+        }
 
 
-def load_and_map_goemotions():
-    """Load GoEmotions dataset and map labels into canonical 6 categories."""
-    from datasets import load_dataset
+def load_goemotions_direct():
+    """Load train, validation, and test splits directly from local arrow files."""
+    print("Loading GoEmotions from local Arrow cache...")
+    raw_splits = {}
+    for s in ["train", "validation", "test"]:
+        p = ARROW_CACHE_DIR / f"go_emotions-{s}.arrow"
+        if not p.exists():
+            raise FileNotFoundError(f"Missing arrow file: {p}")
+        raw_splits[s] = HFDataset.from_file(str(p))
 
-    print("Loading GoEmotions dataset from local Hugging Face cache...")
-    raw_ds = load_dataset("google-research-datasets/go_emotions", "simplified")
-    raw_label_names = raw_ds["train"].features["labels"].feature.names
+    raw_label_names = raw_splits["train"].features["labels"].feature.names
 
-    print(f"GoEmotions contains {len(raw_label_names)} raw labels.")
-
-    # Create mapping from raw index to canonical indices
-    raw_to_canonical = {}
+    # Map raw indices to canonical indices
+    raw_to_canon = {}
     for idx, raw_name in enumerate(raw_label_names):
         canon_name = GOEMOTIONS_MAPPING.get(raw_name, "neutral")
-        raw_to_canonical[idx] = EMOTION_TO_ID[canon_name]
+        raw_to_canon[idx] = EMOTION_TO_ID[canon_name]
 
     splits = {}
-    for split_name in ["train", "validation", "test"]:
+    for s_name in ["train", "validation", "test"]:
         texts = []
-        multi_hot_labels = []
-        raw_split = raw_ds[split_name]
-
-        for item in raw_split:
-            text = item["text"].strip()
-            if not text:
+        labels = []
+        for row in raw_splits[s_name]:
+            t = row["text"].strip()
+            if not t:
                 continue
-
-            label_vec = [0.0] * len(EMOTION_LABELS)
-            for raw_idx in item["labels"]:
-                canon_idx = raw_to_canonical.get(raw_idx, EMOTION_TO_ID["neutral"])
-                label_vec[canon_idx] = 1.0
-
-            # If no label assigned, mark neutral
-            if sum(label_vec) == 0.0:
-                label_vec[EMOTION_TO_ID["neutral"]] = 1.0
-
-            texts.append(text)
-            multi_hot_labels.append(label_vec)
-
-        splits[split_name] = (texts, multi_hot_labels)
-        print(f"Mapped {split_name}: {len(texts)} samples.")
+            vec = [0.0] * len(EMOTION_LABELS)
+            for raw_idx in row["labels"]:
+                vec[raw_to_canon[raw_idx]] = 1.0
+            if sum(vec) == 0.0:
+                vec[EMOTION_TO_ID["neutral"]] = 1.0
+            texts.append(t)
+            labels.append(vec)
+        splits[s_name] = (texts, labels)
+        print(f"  -> Mapped {s_name}: {len(texts)} samples")
 
     return splits
 
 
-def train_model(
-    model_name="distilbert-base-uncased",
-    train_samples=2500,
-    val_samples=500,
-    test_samples=500,
-    epochs=2,
-    batch_size=32,
-    lr=4e-5,
-    output_dir=None,
-):
-    out_dir = Path(output_dir) if output_dir else DEFAULT_OUTPUT_DIR
-    out_dir.mkdir(parents=True, exist_ok=True)
+def select_v3_training_subset(train_texts, train_labels, seed=SEED):
+    """
+    Select an expanded, high-representation training subset:
+    - 100% of all fear samples (726 samples)
+    - Up to 1,500 samples for sadness, anger, surprise
+    - Up to 1,600 samples for joy, neutral
+    Total target: ~8,400 samples (strictly from train split).
+    """
+    labels_arr = np.array(train_labels)
+    n = len(train_texts)
+    selected = set()
+    rng = random.Random(seed)
 
-    print("=" * 70)
-    print("STARTING MOODMENTOR 6-CLASS TRANSFORMER FINE-TUNING")
-    print(f"Model: {model_name}")
-    print(f"Canonical classes ({len(EMOTION_LABELS)}): {EMOTION_LABELS}")
-    print(f"Output Directory: {out_dir.resolve()}")
-    print("=" * 70)
+    # 1. All fear
+    fear_idx = EMOTION_TO_ID["fear"]
+    fear_indices = [i for i in range(n) if labels_arr[i, fear_idx] == 1.0]
+    selected.update(fear_indices)
+    print(f"  -> Selected all {len(fear_indices)} fear samples.")
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Active compute device: {device}")
+    # 2. Add rare & medium classes
+    for emo, cap in [
+        ("sadness", 1500),
+        ("anger", 1500),
+        ("surprise", 1500),
+        ("joy", 1600),
+        ("neutral", 1600),
+    ]:
+        idx = EMOTION_TO_ID[emo]
+        pool = [i for i in range(n) if labels_arr[i, idx] == 1.0]
+        rng.shuffle(pool)
+        selected.update(pool[:cap])
+        print(f"  -> Selected {min(len(pool), cap)} samples for {emo} (pool size: {len(pool)}).")
 
-    # 1. Load data
-    splits = load_and_map_goemotions()
+    all_idx = sorted(list(selected))
+    rng.shuffle(all_idx)
 
-    # Stratified/balanced subset selection for feasible, robust training
-    train_texts, train_labels = splits["train"]
-    val_texts, val_labels = splits["validation"]
-    test_texts, test_labels = splits["test"]
+    sub_texts = [train_texts[i] for i in all_idx]
+    sub_labels = [train_labels[i] for i in all_idx]
+    print(f"Total unique samples in v3 training subset: {len(sub_texts)}")
+    return sub_texts, sub_labels
 
-    # Sample subsets
-    indices_train = list(range(len(train_texts)))
-    random.shuffle(indices_train)
-    indices_train = indices_train[:train_samples]
 
-    indices_val = list(range(len(val_texts)))
-    random.shuffle(indices_val)
-    indices_val = indices_val[:val_samples]
+def compute_class_weights(labels_list):
+    """
+    Compute moderate positive weights to balance recall without collapsing precision.
+    pos_weight = clip(sqrt(N_neg / N_pos) * 0.85, min=1.0, max=2.5)
+    """
+    labels_arr = np.array(labels_list)
+    n = len(labels_arr)
+    pos = labels_arr.sum(axis=0)
+    weights = []
 
-    indices_test = list(range(len(test_texts)))
-    random.shuffle(indices_test)
-    indices_test = indices_test[:test_samples]
+    print("\nClass Distribution & Positive Weights in Training Subset:")
+    for i, label in enumerate(EMOTION_LABELS):
+        p_count = float(pos[i])
+        n_count = float(n - p_count)
+        ratio = n_count / max(1.0, p_count)
+        w = float(np.clip(np.sqrt(ratio) * 0.85, 1.0, 2.5))
+        weights.append(w)
+        pct = (p_count / n) * 100
+        print(f"  {label:<10}: {int(p_count):>5} / {n} ({pct:5.2f}%) | PosWeight = {w:.3f}")
 
-    sub_train_texts = [train_texts[i] for i in indices_train]
-    sub_train_labels = [train_labels[i] for i in indices_train]
+    return torch.tensor(weights, dtype=torch.float)
 
-    sub_val_texts = [val_texts[i] for i in indices_val]
-    sub_val_labels = [val_labels[i] for i in indices_val]
 
-    sub_test_texts = [test_texts[i] for i in indices_test]
-    sub_test_labels = [test_labels[i] for i in indices_test]
+def tune_thresholds_on_validation(model, val_loader, device):
+    """
+    Tune per-class decision thresholds on validation data only.
+    Grid search t in [0.20, 0.60] to maximize per-class F1 score.
+    """
+    model.eval()
+    all_probs = []
+    all_targets = []
 
-    print(f"Using {len(sub_train_texts)} training samples.")
-    print(f"Using {len(sub_val_texts)} validation samples.")
-    print(f"Using {len(sub_test_texts)} test samples.")
+    with torch.no_grad():
+        for batch in val_loader:
+            outputs = model(
+                input_ids=batch["input_ids"].to(device),
+                attention_mask=batch["attention_mask"].to(device),
+            )
+            probs = torch.sigmoid(outputs.logits).cpu().numpy()
+            all_probs.append(probs)
+            all_targets.append(batch["labels"].cpu().numpy())
 
-    # 2. Tokenizer & Datasets
-    print(f"Initializing tokenizer for {model_name}...")
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    all_probs = np.vstack(all_probs)
+    all_targets = np.vstack(all_targets)
 
-    train_dataset = EmotionDataset(sub_train_texts, sub_train_labels, tokenizer)
-    val_dataset = EmotionDataset(sub_val_texts, sub_val_labels, tokenizer)
-    test_dataset = EmotionDataset(sub_test_texts, sub_test_labels, tokenizer)
+    candidate_thresholds = np.arange(0.20, 0.65, 0.05)
+    best_thresholds = {}
+    best_val_f1s = {}
 
-    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
-    test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
+    print("\n--- Validation Threshold Grid Search ---")
+    for i, label in enumerate(EMOTION_LABELS):
+        best_t = 0.40
+        best_f1 = -1.0
+        y_true = all_targets[:, i]
 
-    # 3. Model & Loss
-    print(f"Initializing AutoModelForSequenceClassification ({len(EMOTION_LABELS)} labels)...")
-    model = AutoModelForSequenceClassification.from_pretrained(
-        model_name,
-        num_labels=len(EMOTION_LABELS),
-        problem_type="multi_label_classification",
-    )
-    model.to(device)
+        for t in candidate_thresholds:
+            y_pred = (all_probs[:, i] >= t).astype(float)
+            score = f1_score(y_true, y_pred, zero_division=0)
+            if score > best_f1:
+                best_f1 = score
+                best_t = round(float(t), 2)
 
+        best_thresholds[label] = best_t
+        best_val_f1s[label] = round(float(best_f1), 4)
+        print(f"  {label:<10}: Optimal Threshold = {best_t:.2f} (Val F1 = {best_f1 * 100:5.2f}%)")
+
+    return best_thresholds, best_val_f1s
+
+
+def evaluate_on_test(model, test_loader, device, thresholds=None):
+    """Evaluate model on held-out test split."""
+    model.eval()
+    all_probs = []
+    all_targets = []
+    total_loss = 0.0
     loss_fn = nn.BCEWithLogitsLoss()
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
-
-    best_val_f1 = -1.0
-    history = []
-
-    # 4. Training Loop
-    total_start_time = time.time()
-
-    for epoch in range(1, epochs + 1):
-        epoch_start = time.time()
-        model.train()
-        total_train_loss = 0.0
-
-        for step, batch in enumerate(train_loader, 1):
-            input_ids = batch["input_ids"].to(device)
-            attention_mask = batch["attention_mask"].to(device)
-            labels = batch["labels"].to(device)
-
-            optimizer.zero_grad()
-            outputs = model(input_ids=input_ids, attention_mask=attention_mask)
-            logits = outputs.logits
-
-            loss = loss_fn(logits, labels)
-            loss.backward()
-            optimizer.step()
-
-            total_train_loss += loss.item()
-
-            if step % 25 == 0 or step == len(train_loader):
-                avg_loss = total_train_loss / step
-                print(f"Epoch {epoch}/{epochs} | Step {step}/{len(train_loader)} | Train Loss: {avg_loss:.4f}")
-
-        avg_train_loss = total_train_loss / len(train_loader)
-
-        # 5. Validation Loop
-        model.eval()
-        total_val_loss = 0.0
-        all_val_preds = []
-        all_val_targets = []
-
-        with torch.no_grad():
-            for batch in val_loader:
-                input_ids = batch["input_ids"].to(device)
-                attention_mask = batch["attention_mask"].to(device)
-                labels = batch["labels"].to(device)
-
-                outputs = model(input_ids=input_ids, attention_mask=attention_mask)
-                loss = loss_fn(outputs.logits, labels)
-                total_val_loss += loss.item()
-
-                probs = torch.sigmoid(outputs.logits).cpu().numpy()
-                targets = labels.cpu().numpy()
-
-                preds = (probs >= 0.35).astype(float)
-                all_val_preds.append(preds)
-                all_val_targets.append(targets)
-
-        avg_val_loss = total_val_loss / len(val_loader)
-        all_val_preds = np.vstack(all_val_preds)
-        all_val_targets = np.vstack(all_val_targets)
-
-        macro_f1 = float(f1_score(all_val_targets, all_val_preds, average="macro", zero_division=0))
-        micro_f1 = float(f1_score(all_val_targets, all_val_preds, average="micro", zero_division=0))
-        macro_prec = float(precision_score(all_val_targets, all_val_preds, average="macro", zero_division=0))
-        macro_rec = float(recall_score(all_val_targets, all_val_preds, average="macro", zero_division=0))
-
-        epoch_duration = time.time() - epoch_start
-        print(f"Epoch {epoch} complete in {epoch_duration:.1f}s | Val Loss: {avg_val_loss:.4f} | Val Macro F1: {macro_f1:.4f} | Micro F1: {micro_f1:.4f}")
-
-        history.append({
-            "epoch": epoch,
-            "train_loss": avg_train_loss,
-            "val_loss": avg_val_loss,
-            "val_macro_f1": macro_f1,
-            "val_micro_f1": micro_f1,
-            "val_precision": macro_prec,
-            "val_recall": macro_rec,
-        })
-
-        # Save best model
-        if macro_f1 > best_val_f1:
-            best_val_f1 = macro_f1
-            print(f"--> New best Macro F1 ({best_val_f1:.4f})! Saving checkpoint to {out_dir}...")
-            model.save_pretrained(str(out_dir))
-            tokenizer.save_pretrained(str(out_dir))
-
-    total_training_time = time.time() - total_start_time
-    print(f"Training completed in {total_training_time:.1f}s. Best Val Macro F1: {best_val_f1:.4f}")
-
-    # 6. Held-out Test Evaluation
-    print("\nRunning evaluation on held-out test split...")
-    best_model = AutoModelForSequenceClassification.from_pretrained(str(out_dir))
-    best_model.to(device)
-    best_model.eval()
-
-    all_test_preds = []
-    all_test_targets = []
-    test_loss_total = 0.0
 
     with torch.no_grad():
         for batch in test_loader:
@@ -298,130 +242,324 @@ def train_model(
             attention_mask = batch["attention_mask"].to(device)
             labels = batch["labels"].to(device)
 
-            outputs = best_model(input_ids=input_ids, attention_mask=attention_mask)
+            outputs = model(input_ids=input_ids, attention_mask=attention_mask)
             loss = loss_fn(outputs.logits, labels)
-            test_loss_total += loss.item()
+            total_loss += loss.item()
 
             probs = torch.sigmoid(outputs.logits).cpu().numpy()
-            targets = labels.cpu().numpy()
+            all_probs.append(probs)
+            all_targets.append(labels.cpu().numpy())
 
-            preds = (probs >= 0.35).astype(float)
-            all_test_preds.append(preds)
-            all_test_targets.append(targets)
+    all_probs = np.vstack(all_probs)
+    all_targets = np.vstack(all_targets)
+    avg_loss = total_loss / len(test_loader)
 
-    all_test_preds = np.vstack(all_test_preds)
-    all_test_targets = np.vstack(all_test_targets)
-    test_loss = test_loss_total / len(test_loader)
+    preds = np.zeros_like(all_probs)
+    for i, label in enumerate(EMOTION_LABELS):
+        t = thresholds.get(label, 0.40) if thresholds else 0.40
+        preds[:, i] = (all_probs[:, i] >= t).astype(float)
 
-    test_macro_f1 = float(f1_score(all_test_targets, all_test_preds, average="macro", zero_division=0))
-    test_micro_f1 = float(f1_score(all_test_targets, all_test_preds, average="micro", zero_division=0))
-    test_macro_prec = float(precision_score(all_test_targets, all_test_preds, average="macro", zero_division=0))
-    test_macro_rec = float(recall_score(all_test_targets, all_test_preds, average="macro", zero_division=0))
+    # Ensure at least top-1 emotion if all zeros
+    for row_idx in range(len(preds)):
+        if preds[row_idx].sum() == 0:
+            top_class = int(np.argmax(all_probs[row_idx]))
+            preds[row_idx, top_class] = 1.0
 
-    per_class_report = classification_report(
-        all_test_targets,
-        all_test_preds,
+    macro_f1 = float(f1_score(all_targets, preds, average="macro", zero_division=0))
+    micro_f1 = float(f1_score(all_targets, preds, average="micro", zero_division=0))
+    macro_prec = float(precision_score(all_targets, preds, average="macro", zero_division=0))
+    macro_rec = float(recall_score(all_targets, preds, average="macro", zero_division=0))
+
+    # Exact-match subset accuracy and Hamming loss
+    exact_match_acc = float(accuracy_score(all_targets, preds))
+    h_loss = float(hamming_loss(all_targets, preds))
+
+    report = classification_report(
+        all_targets,
+        preds,
         target_names=EMOTION_LABELS,
         output_dict=True,
         zero_division=0,
     )
 
-    print(f"Test Loss: {test_loss:.4f} | Test Macro F1: {test_macro_f1:.4f} | Test Micro F1: {test_micro_f1:.4f}")
+    return {
+        "test_loss": avg_loss,
+        "macro_f1": macro_f1,
+        "micro_f1": micro_f1,
+        "macro_precision": macro_prec,
+        "macro_recall": macro_rec,
+        "exact_match_accuracy": exact_match_acc,
+        "hamming_loss": h_loss,
+        "report": report,
+        "probabilities": all_probs,
+        "targets": all_targets,
+        "predictions": preds,
+    }
 
-    # 7. Save metadata and configs
-    training_config = {
+
+def perform_error_analysis(targets, preds, probs, texts):
+    """Analyze confusion pairs and notable error patterns."""
+    analysis = {"confusion_pairs": {}, "notable_errors": []}
+    counts = {}
+
+    for i in range(len(targets)):
+        true_emotions = [EMOTION_LABELS[j] for j in range(len(EMOTION_LABELS)) if targets[i, j] == 1.0]
+        pred_emotions = [EMOTION_LABELS[j] for j in range(len(EMOTION_LABELS)) if preds[i, j] == 1.0]
+
+        # Check mismatches
+        if set(true_emotions) != set(pred_emotions):
+            for t_emo in true_emotions:
+                for p_emo in pred_emotions:
+                    if t_emo != p_emo:
+                        pair = f"{t_emo} -> {p_emo}"
+                        counts[pair] = counts.get(pair, 0) + 1
+
+            if len(analysis["notable_errors"]) < 10:
+                analysis["notable_errors"].append({
+                    "text": texts[i],
+                    "true_emotions": true_emotions,
+                    "pred_emotions": pred_emotions,
+                    "scores": {EMOTION_LABELS[j]: round(float(probs[i, j]), 4) for j in range(len(EMOTION_LABELS))},
+                })
+
+    sorted_pairs = sorted(counts.items(), key=lambda x: x[1], reverse=True)
+    analysis["confusion_pairs"] = dict(sorted_pairs[:10])
+    return analysis
+
+
+def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.01):
+    print("=" * 80)
+    print("MOODMENTOR MODEL IMPROVEMENT: DISTILBERT FINE-TUNING EXPERIMENT (V3)")
+    print(f"Configuration: epochs={epochs}, lr={lr}, batch_size={batch_size}, max_len={max_len}, weight_decay={weight_decay}")
+    print("=" * 80)
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    print(f"Compute Device: {device}")
+
+    # 1. Load Data
+    splits = load_goemotions_direct()
+    train_texts, train_labels = splits["train"]
+    val_texts, val_labels = splits["validation"]
+    test_texts, test_labels = splits["test"]
+
+    # 2. Select Subsets
+    sub_train_texts, sub_train_labels = select_v3_training_subset(train_texts, train_labels, seed=SEED)
+
+    # Fixed 800 val samples
+    rng_val = random.Random(SEED)
+    val_idx = list(range(len(val_texts)))
+    rng_val.shuffle(val_idx)
+    sub_val_texts = [val_texts[i] for i in val_idx[:800]]
+    sub_val_labels = [val_labels[i] for i in val_idx[:800]]
+
+    # Exact same 500 test samples as v1 and v2 baseline
+    rng_test = random.Random(SEED)
+    test_idx = list(range(len(test_texts)))
+    rng_test.shuffle(test_idx)
+    sub_test_texts = [test_texts[i] for i in test_idx[:500]]
+    sub_test_labels = [test_labels[i] for i in test_idx[:500]]
+
+    print(f"\nDataset Partitions: Train={len(sub_train_texts)}, Val={len(sub_val_texts)}, Test={len(sub_test_texts)}")
+
+    # 3. Class weights
+    pos_weights = compute_class_weights(sub_train_labels)
+
+    # 4. Tokenization
+    print(f"\nInitializing tokenizer ({BASE_MODEL_NAME}, local_files_only=True)...")
+    tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL_NAME, local_files_only=True)
+
+    print("Pre-tokenizing datasets in memory (max_len=64)...")
+    t0 = time.time()
+    train_enc = tokenizer(sub_train_texts, padding="max_length", truncation=True, max_length=max_len, return_tensors="pt")
+    val_enc = tokenizer(sub_val_texts, padding="max_length", truncation=True, max_length=max_len, return_tensors="pt")
+    test_enc = tokenizer(sub_test_texts, padding="max_length", truncation=True, max_length=max_len, return_tensors="pt")
+    print(f"Tokenization completed in {time.time() - t0:.2f}s.")
+
+    train_dataset = PretokenizedEmotionDataset(train_enc, sub_train_labels)
+    val_dataset = PretokenizedEmotionDataset(val_enc, sub_val_labels)
+    test_dataset = PretokenizedEmotionDataset(test_enc, sub_test_labels)
+
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+    val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
+    test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
+
+    # 5. Initialize Model
+    print(f"Initializing DistilBertForSequenceClassification ({len(EMOTION_LABELS)} outputs)...")
+    model = AutoModelForSequenceClassification.from_pretrained(
+        BASE_MODEL_NAME,
+        num_labels=len(EMOTION_LABELS),
+        problem_type="multi_label_classification",
+        local_files_only=True,
+    )
+    model.to(device)
+
+    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weights.to(device))
+    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
+
+    total_steps = len(train_loader) * epochs
+    warmup_steps = int(total_steps * 0.10)
+    scheduler = get_linear_schedule_with_warmup(optimizer, num_warmup_steps=warmup_steps, num_training_steps=total_steps)
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    best_val_macro_f1 = -1.0
+    best_epoch = 1
+    t_start = time.time()
+    training_history = []
+
+    print(f"\nStarting Training Loop: {epochs} epochs, {len(train_loader)} steps per epoch, total {total_steps} steps...")
+
+    for epoch in range(1, epochs + 1):
+        ep_t0 = time.time()
+        model.train()
+        train_loss = 0.0
+
+        for step, batch in enumerate(train_loader, 1):
+            optimizer.zero_grad()
+            input_ids = batch["input_ids"].to(device)
+            attention_mask = batch["attention_mask"].to(device)
+            labels = batch["labels"].to(device)
+
+            outputs = model(input_ids=input_ids, attention_mask=attention_mask)
+            loss = loss_fn(outputs.logits, labels)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            optimizer.step()
+            scheduler.step()
+
+            train_loss += loss.item()
+            if step % 50 == 0 or step == len(train_loader):
+                elapsed = time.time() - ep_t0
+                print(f"  [Epoch {epoch}/{epochs} | Step {step}/{len(train_loader)}] Loss: {loss.item():.4f} (Avg: {train_loss / step:.4f}) in {elapsed:.1f}s", flush=True)
+
+        avg_train_loss = train_loss / len(train_loader)
+
+        # Validation Threshold Tuning & Metric Calculation
+        print(f"\nEvaluating on validation set after Epoch {epoch}...")
+        val_thresholds, val_f1s = tune_thresholds_on_validation(model, val_loader, device)
+        val_macro_f1 = float(np.mean(list(val_f1s.values())))
+        ep_duration = time.time() - ep_t0
+
+        print(f"Epoch {epoch} Summary: Train Loss = {avg_train_loss:.4f} | Val Macro F1 = {val_macro_f1 * 100:.2f}% | Duration = {ep_duration:.1f}s", flush=True)
+
+        training_history.append({
+            "epoch": epoch,
+            "train_loss": round(avg_train_loss, 4),
+            "val_macro_f1": round(val_macro_f1, 4),
+            "val_per_class_f1": val_f1s,
+            "val_thresholds": val_thresholds,
+            "duration_seconds": round(ep_duration, 1),
+        })
+
+        if val_macro_f1 > best_val_macro_f1:
+            best_val_macro_f1 = val_macro_f1
+            best_epoch = epoch
+            print(f"  >>> Best validation Macro F1 achieved ({val_macro_f1 * 100:.2f}%). Saving checkpoint...")
+            model.save_pretrained(str(OUTPUT_DIR))
+            tokenizer.save_pretrained(str(OUTPUT_DIR))
+
+            # Save label mapping & thresholds
+            with open(OUTPUT_DIR / "label_mapping.json", "w", encoding="utf-8") as f:
+                json.dump({
+                    "canonical_emotions": EMOTION_LABELS,
+                    "optimal_thresholds": val_thresholds,
+                    "validation_f1": val_f1s,
+                    "best_epoch": best_epoch,
+                }, f, indent=2)
+
+    total_time = time.time() - t_start
+    print(f"\nTraining completed in {total_time:.1f}s ({total_time / 60:.2f} mins). Best epoch: {best_epoch} with Val Macro F1: {best_val_macro_f1 * 100:.2f}%.")
+
+    # 6. Final Evaluation on Held-Out Test Set using Best Saved Model
+    print("\n" + "=" * 80)
+    print("FINAL HELD-OUT TEST EVALUATION (500 Samples)")
+    print("=" * 80)
+
+    best_model = AutoModelForSequenceClassification.from_pretrained(str(OUTPUT_DIR), local_files_only=True)
+    best_model.to(device)
+
+    with open(OUTPUT_DIR / "label_mapping.json", "r", encoding="utf-8") as f:
+        mdata = json.load(f)
+        optimal_t = mdata.get("optimal_thresholds", {})
+
+    test_res = evaluate_on_test(best_model, test_loader, device, thresholds=optimal_t)
+
+    print(f"\nFinal Test Set Results (v3):")
+    print(f"  Test Loss:                {test_res['test_loss']:.4f}")
+    print(f"  Test Macro F1:            {test_res['macro_f1'] * 100:.2f}%")
+    print(f"  Test Micro F1:            {test_res['micro_f1'] * 100:.2f}%")
+    print(f"  Test Macro Precision:     {test_res['macro_precision'] * 100:.2f}%")
+    print(f"  Test Macro Recall:        {test_res['macro_recall'] * 100:.2f}%")
+    print(f"  Exact-Match Accuracy:     {test_res['exact_match_accuracy'] * 100:.2f}%")
+    print(f"  Hamming Loss:             {test_res['hamming_loss']:.4f}")
+
+    print("\nPer-Class Breakdown:")
+    for label in EMOTION_LABELS:
+        m = test_res["report"][label]
+        print(f"  {label:<10} | Precision: {m['precision'] * 100:5.1f}% | Recall: {m['recall'] * 100:5.1f}% | F1: {m['f1-score'] * 100:5.1f}% | Support: {int(m['support'])}")
+
+    # Error analysis
+    error_info = perform_error_analysis(
+        test_res["targets"],
+        test_res["predictions"],
+        test_res["probabilities"],
+        sub_test_texts,
+    )
+
+    print("\nTop Confusion Pairs:")
+    for pair, count in error_info["confusion_pairs"].items():
+        print(f"  {pair}: {count} occurrences")
+
+    # Save summary artifacts
+    summary = {
+                "base_model": BASE_MODEL_NAME,
+        "best_epoch": best_epoch,
+        "best_val_macro_f1": best_val_macro_f1,
+        "test_macro_f1": test_res["macro_f1"],
+        "test_micro_f1": test_res["micro_f1"],
+        "test_macro_precision": test_res["macro_precision"],
+        "test_macro_recall": test_res["macro_recall"],
+        "exact_match_accuracy": test_res["exact_match_accuracy"],
+        "hamming_loss": test_res["hamming_loss"],
+        "test_loss": test_res["test_loss"],
+        "per_class_metrics": test_res["report"],
+        "optimal_thresholds": optimal_t,
+        "error_analysis": error_info,
+        "training_history": training_history,
+        "total_training_time_seconds": round(total_time, 1),
+    }
+
+    with open(OUTPUT_DIR / "evaluation_summary.json", "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=2)
+
+    # Save training configuration
+    train_cfg = {
         "model_architecture": "DistilBertForSequenceClassification",
-        "base_model": model_name,
-        "emotion_labels": EMOTION_LABELS,
+                "base_model": BASE_MODEL_NAME,
+        "canonical_emotions": EMOTION_LABELS,
         "num_labels": len(EMOTION_LABELS),
-        "threshold": 0.35,
-        "loss_function": "BCEWithLogitsLoss",
+        "loss_function": "BCEWithLogitsLoss_weighted",
+        "pos_weights": {label: round(float(pos_weights[i]), 3) for i, label in enumerate(EMOTION_LABELS)},
+        "optimal_thresholds": optimal_t,
         "optimizer": "AdamW",
         "learning_rate": lr,
         "batch_size": batch_size,
+        "max_length": max_len,
+        "weight_decay": weight_decay,
         "train_samples": len(sub_train_texts),
         "val_samples": len(sub_val_texts),
         "test_samples": len(sub_test_texts),
-        "total_training_time_seconds": round(total_training_time, 2),
+        "total_training_time_seconds": round(total_time, 1),
         "device": str(device),
-        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
+        "random_seed": SEED,
     }
 
-    eval_summary = {
-        "best_val_macro_f1": best_val_f1,
-        "test_macro_f1": test_macro_f1,
-        "test_micro_f1": test_micro_f1,
-        "test_macro_precision": test_macro_prec,
-        "test_macro_recall": test_macro_rec,
-        "test_loss": test_loss,
-        "history": history,
-        "per_class_metrics": per_class_report,
-    }
+    with open(OUTPUT_DIR / "training_config.json", "w", encoding="utf-8") as f:
+        json.dump(train_cfg, f, indent=2)
 
-    label_mapping = {
-        "id2label": {i: label for i, label in enumerate(EMOTION_LABELS)},
-        "label2id": {label: i for i, label in enumerate(EMOTION_LABELS)},
-        "threshold": 0.35,
-        "canonical_emotions": EMOTION_LABELS,
-    }
-
-    with open(out_dir / "training_config.json", "w", encoding="utf-8") as f:
-        json.dump(training_config, f, indent=2)
-
-    with open(out_dir / "evaluation_summary.json", "w", encoding="utf-8") as f:
-        json.dump(eval_summary, f, indent=2)
-
-    with open(out_dir / "label_mapping.json", "w", encoding="utf-8") as f:
-        json.dump(label_mapping, f, indent=2)
-
-    print(f"Saved complete checkpoint, configs, and metrics to {out_dir.resolve()}")
-
-    # 8. Test the exact user sentence
-    test_sentence = "I was skeptical in the beginning, but the results completely blew me away. Truly incredible!"
-    print("\n" + "=" * 70)
-    print("TESTING USER EXAMPLE SENTENCE:")
-    print(f"Text: \"{test_sentence}\"")
-    print("=" * 70)
-
-    enc = tokenizer(test_sentence, return_tensors="pt").to(device)
-    with torch.no_grad():
-        out = best_model(**enc)
-        raw_logits = out.logits.squeeze(0).cpu().numpy()
-        probs = torch.sigmoid(out.logits).squeeze(0).cpu().numpy()
-
-    print("Raw Logits:")
-    for label, logit in zip(EMOTION_LABELS, raw_logits):
-        print(f"  {label.capitalize():<10}: {logit:+.4f}")
-
-    print("\nSigmoid Probabilities:")
-    scores_dict = {}
-    for label, prob in zip(EMOTION_LABELS, probs):
-        scores_dict[label] = round(float(prob), 4)
-        print(f"  {label.capitalize():<10}: {prob * 100:5.2f}%")
-
-    top_emotion = max(scores_dict, key=scores_dict.get)
-    print(f"\n--> Predicted Dominant Emotion: {top_emotion.capitalize()} ({scores_dict[top_emotion] * 100:.2f}%)")
-    print("=" * 70)
+    print(f"\nAll model artifacts successfully saved to: {OUTPUT_DIR.resolve()}")
+    return summary
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Fine-tune DistilBERT for emotion classification")
-    parser.add_argument("--train-samples", type=int, default=2500)
-    parser.add_argument("--val-samples", type=int, default=500)
-    parser.add_argument("--test-samples", type=int, default=500)
-    parser.add_argument("--epochs", type=int, default=2)
-    parser.add_argument("--batch-size", type=int, default=32)
-    parser.add_argument("--lr", type=float, default=4e-5)
-    parser.add_argument("--output-dir", type=str, default="backend/models/trained_emotion_model")
-    args = parser.parse_args()
+    run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.01)
 
-    train_model(
-        model_name="distilbert-base-uncased",
-        train_samples=args.train_samples,
-        val_samples=args.val_samples,
-        test_samples=args.test_samples,
-        epochs=args.epochs,
-        batch_size=args.batch_size,
-        lr=args.lr,
-        output_dir=args.output_dir,
-    )
