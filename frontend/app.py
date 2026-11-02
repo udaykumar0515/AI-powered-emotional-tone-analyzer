@@ -64,8 +64,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ── ALL BUTTONS & BOXES (Text color & alignment fix) ───────────────────────── */
-div[data-testid="stButton"] button,
-.stButton > button,
+div[data-testid="stButton"] button:not([kind="tertiary"]),
+.stButton > button:not([kind="tertiary"]),
 div[data-testid="stFormSubmitButton"] button {
     background-color: #4a2545 !important;
     color: #ffffff !important;
@@ -87,15 +87,15 @@ div[data-testid="stFormSubmitButton"] button {
     width: 100% !important;
 }
 
-/* Force ALL inner elements of buttons to pure crisp white text */
-div[data-testid="stButton"] button *,
-div[data-testid="stButton"] button p,
-div[data-testid="stButton"] button span,
-div[data-testid="stButton"] button div,
-.stButton > button *,
-.stButton > button p,
-.stButton > button span,
-.stButton > button div,
+/* Force inner elements of standard buttons to pure crisp white text */
+div[data-testid="stButton"] button:not([kind="tertiary"]) *,
+div[data-testid="stButton"] button:not([kind="tertiary"]) p,
+div[data-testid="stButton"] button:not([kind="tertiary"]) span,
+div[data-testid="stButton"] button:not([kind="tertiary"]) div,
+.stButton > button:not([kind="tertiary"]) *,
+.stButton > button:not([kind="tertiary"]) p,
+.stButton > button:not([kind="tertiary"]) span,
+.stButton > button:not([kind="tertiary"]) div,
 div[data-testid="stFormSubmitButton"] button *,
 div[data-testid="stFormSubmitButton"] button p,
 div[data-testid="stFormSubmitButton"] button span,
@@ -111,19 +111,59 @@ div[data-testid="stFormSubmitButton"] button div {
 }
 
 /* Hover state */
-div[data-testid="stButton"] button:hover,
-.stButton > button:hover,
+div[data-testid="stButton"] button:not([kind="tertiary"]):hover,
+.stButton > button:not([kind="tertiary"]):hover,
 div[data-testid="stFormSubmitButton"] button:hover {
     background-color: #63325c !important;
     border-color: #63325c !important;
     box-shadow: 0 3px 8px rgba(74, 37, 69, 0.25) !important;
 }
 
-div[data-testid="stButton"] button:hover *,
-.stButton > button:hover *,
+div[data-testid="stButton"] button:not([kind="tertiary"]):hover *,
+.stButton > button:not([kind="tertiary"]):hover *,
 div[data-testid="stFormSubmitButton"] button:hover * {
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Tertiary Link Buttons (Clean inline link style) */
+div[data-testid="stButton"] button[kind="tertiary"],
+.stButton > button[kind="tertiary"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    min-height: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    width: auto !important;
+    color: #4f46e5 !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+}
+
+div[data-testid="stButton"] button[kind="tertiary"] *,
+div[data-testid="stButton"] button[kind="tertiary"] p,
+div[data-testid="stButton"] button[kind="tertiary"] span {
+    color: #4f46e5 !important;
+    -webkit-text-fill-color: #4f46e5 !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+}
+
+div[data-testid="stButton"] button[kind="tertiary"]:hover,
+.stButton > button[kind="tertiary"]:hover {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+div[data-testid="stButton"] button[kind="tertiary"]:hover *,
+div[data-testid="stButton"] button[kind="tertiary"]:hover p,
+div[data-testid="stButton"] button[kind="tertiary"]:hover span {
+    color: #3730a3 !important;
+    -webkit-text-fill-color: #3730a3 !important;
+    text-decoration: underline !important;
 }
 
 /* Active Nav Button Highlight */
@@ -571,7 +611,7 @@ def nav_bar() -> None:
         cols = st.columns([2.0, 1.25, 1.2, 1.15, 1.15, 1.05], vertical_alignment="center")
         with cols[0]:
             st.markdown(
-                "<div class='nav-brand'>🌿 MoodMentor</div>",
+                "<div class='nav-brand'>💙 MoodMentor</div>",
                 unsafe_allow_html=True,
             )
         if cols[1].button("Dashboard", key="nav_dash", use_container_width=True, type="primary" if curr == "dashboard" else "secondary"):
@@ -590,7 +630,7 @@ def nav_bar() -> None:
         cols = st.columns([5.0, 1.35, 1.35], vertical_alignment="center")
         with cols[0]:
             st.markdown(
-                "<div class='nav-brand'>🌿 MoodMentor</div>",
+                "<div class='nav-brand'>💙 MoodMentor</div>",
                 unsafe_allow_html=True,
             )
         if cols[1].button("Login", key="nav_login", use_container_width=True, type="primary" if curr == "login" else "secondary"):

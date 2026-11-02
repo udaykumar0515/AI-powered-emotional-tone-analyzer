@@ -1,6 +1,6 @@
 {
   "model_architecture": "DistilBertForSequenceClassification",
-  "version": "v2",
+  "version": "v3",
   "base_model": "distilbert-base-uncased",
   "canonical_emotions": [
     "joy",
@@ -13,28 +13,30 @@
   "num_labels": 6,
   "loss_function": "BCEWithLogitsLoss_weighted",
   "pos_weights": {
-    "joy": 1.656,
-    "sadness": 2.142,
-    "anger": 2.086,
-    "fear": 2.442,
-    "surprise": 2.062,
-    "neutral": 1.816
+    "joy": 1.415,
+    "sadness": 1.726,
+    "anger": 1.65,
+    "fear": 2.5,
+    "surprise": 1.658,
+    "neutral": 1.567
   },
   "optimal_thresholds": {
     "joy": 0.45,
-    "sadness": 0.45,
-    "anger": 0.45,
-    "fear": 0.45,
-    "surprise": 0.4,
-    "neutral": 0.35
+    "sadness": 0.55,
+    "anger": 0.5,
+    "fear": 0.6,
+    "surprise": 0.55,
+    "neutral": 0.3
   },
   "optimizer": "AdamW",
-  "learning_rate": 4e-05,
+  "learning_rate": 3e-05,
   "batch_size": 32,
-  "train_samples": 5057,
+  "max_length": 64,
+  "weight_decay": 0.01,
+  "train_samples": 8228,
   "val_samples": 800,
   "test_samples": 500,
-  "total_training_time_seconds": 3544.7,
+  "total_training_time_seconds": 2960.1,
   "device": "cpu",
-  "timestamp": "2026-11-02 11:33:10 UTC"
+  "random_seed": 42
 }

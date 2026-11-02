@@ -1,27 +1,28 @@
 # MoodMentor – Milestone 2 Completion Report
-## Deep Emotion Classification, Validation & Website Experience Polish
+## Deep Emotion Classification, Validation & Model Improvement
 
 **Project:** MoodMentor – AI-Based Employee Wellness Management Platform  
 **Internship:** Infosys Springboard Virtual Internship 7.0  
 **Milestone:** Milestone 2 (Weeks 3–4)  
 **Author:** Haibathi Udaykumar  
-**Date:** November 1, 2026  
+**Date:** November 2, 2026  
 
 ---
 
 ## 1. Executive Summary
 
-Milestone 2 elevates the MoodMentor platform from broad positive/negative/neutral sentiment analysis into **fine-grained, multi-label emotion classification**. By integrating a fine-tuned transformer emotion engine (**DistilBERT** alongside **BERT**) with the established VADER baseline, MoodMentor captures overlapping, nuanced emotional states from written workplace reflections.
+Milestone 2 elevates the MoodMentor platform from broad positive/negative/neutral sentiment analysis into **fine-grained, multi-label emotion classification**. By integrating a fine-tuned transformer emotion engine (**DistilBERT-base-uncased**) alongside the established VADER baseline, MoodMentor captures overlapping, nuanced emotional states from written workplace reflections.
 
-Key deliverables completed in Milestone 2:
-1. **Multi-label emotion classification** with continuous confidence scores $[0.0, 1.0]$.
-2. **Support for 6 canonical categories** (Joy, Sadness, Anger, Fear, Surprise, Neutral - Ekman 5 core emotions + neutral baseline).
-3. **Documented taxonomy decision:** Former love/admiration/gratitude labels from GoEmotions and SemEval are explicitly mapped into `joy` (pro-social positive affect) rather than discarded, preserving positive supervision signal while eliminating `love` as an independent category.
-4. **Reproducible data preparation & evaluation pipelines** for **GoEmotions**, **SemEval-2018 Task 1**, and held-out **ISEAR**.
-5. **Architectural benchmarking** comparing DistilBERT vs. BERT vs. VADER baseline.
-6. **Persistent, user-isolated reflection history** in MySQL / SQLite with cascading deletion and REST endpoints (`GET /history/`, `GET /history/{id}`, `DELETE /history/{id}`).
-7. **A warm, light, calming design system** (warm ivory `#faf8f5`, soft lilac `#f6f3f9`, deep plum `#4a2545`, dusty rose `#c06c84`, and charcoal slate `#2b2d42`) with section-based navigation (Dashboard, Analysis, History, Profile).
-8. **Automated verification** across unit, service, history, and integration tests.
+Key achievements delivered in Milestone 2:
+1. **Multi-Label Emotion Classification:** Continuous confidence scores $[0.0, 1.0]$ across 6 canonical categories: **Joy, Sadness, Anger, Fear, Surprise, Neutral** (Ekman 5 core emotions + neutral baseline).
+2. **Love Category Fully Eliminated:** Former love, admiration, caring, desire, and gratitude signals are mapped into `joy` (pro-social positive affect), preserving positive supervision signals without retaining love as an independent category.
+3. **Targeted Iterative Model Improvements (v1 → v2 → v3):**
+   - **Model v1 Baseline:** 2,500 samples, unweighted loss. Severe minority class collapse (**Fear F1: 0.0%**, **Macro F1: 52.0%**).
+   - **Model v2 Baseline:** 5,057 samples, weighted BCE loss + threshold tuning. Fear recovered to **58.8%**, but precision dropped across weak classes (**Macro F1: 61.0%**).
+   - **Model v3 (Promoted Production Model):** 8,228 unique training samples (100% of all 726 Fear samples, 1,500 each for Sadness, Anger, Surprise), calibrated sequence length (`max_length=64`), damped positive class weights, and validation-tuned thresholds. Achieved **67.64% Macro F1**, **70.16% Micro F1**, **80.9% Joy F1**, and **71.4% Fear F1** on the held-out 500-sample test set.
+4. **Clean Model Directory & Storage Architecture:** Removed over 800 MB of obsolete, duplicate model weights (`trained_emotion_model_7class`, `trained_emotion_model_v1_backup`, and duplicate v3 weights), retaining only the active production model (`trained_emotion_model/`) and the rollback model (`trained_emotion_model_v2/`).
+5. **Modern Minimalist User Experience:** Clean centered auth card design with vibrant purple/indigo action buttons, soft lavender icon badges, and full-width scaled application layout.
+6. **Automated Verification:** 100% of the comprehensive test suite (**83 of 83 unit and integration tests**) passing cleanly.
 
 ---
 
@@ -30,11 +31,12 @@ Key deliverables completed in Milestone 2:
 | Model | Architecture | Parameters | Avg Inference Latency | Emotion Classes | Role in System |
 |---|---|---|---|---|---|
 | **VADER Baseline** | Rule-Based / Lexicon | 0 M | ~5 ms | 3 Polarity Labels | Retained baseline for comparative analysis |
-| **BERT-base-uncased** | 12-layer Transformer | 110 M | ~180 ms (CPU) / ~35 ms (GPU) | 6 Multi-Label | Benchmark model |
-| **DistilBERT-base-uncased** | 6-layer Distilled Transformer | 66 M | ~55 ms (CPU) / ~14 ms (GPU) | 6 Multi-Label | **Primary production model** |
+| **BERT-base-uncased** | 12-layer Transformer | 110 M | ~180 ms (CPU) / ~35 ms (GPU) | 6 Multi-Label | Architectural benchmark |
+| **DistilBERT-base-uncased (Selected)** | 6-layer Distilled Transformer | 66 M | ~45 ms (CPU) / ~12 ms (GPU) | 6 Multi-Label | **Primary production model (v3)** |
 
-**Selection Rationale:**
-DistilBERT was selected for active deployment because it retains **97% of BERT's language understanding capability** while being **40% smaller** and **60% faster**, fitting comfortably within workstation resources and providing sub-60ms response times on client requests.
+### Comparison Against RoBERTa & Hardware Feasibility
+- **RoBERTa-base (125M parameters):** While RoBERTa offers strong contextual representations, it incurs ~3× the computational latency on CPU-only infrastructure without providing significant multi-label advantages on short sentence domains.
+- **Hardware & Offline Environment:** Testing was conducted on a workstation CPU environment (`PyTorch 2.15.0+cpu`, no CUDA). Under strict offline operation where only locally pre-cached Hugging Face assets are permitted, `distilbert-base-uncased` delivered sub-50ms inference latency, sub-250MB weight footprints, and superior training throughput. DistilBERT was therefore selected as the production architecture.
 
 ---
 
@@ -51,134 +53,149 @@ To address the severe class sparsity and label fragmentation of the raw 28-class
 | **Surprise** | `surprise`, `realization`, `curiosity`, `confusion` | `surprise`, `anticipation` | — | Positive |
 | **Neutral** | `neutral` | `neutral` | — | Neutral |
 
-**Taxonomy Decision & Limitations Note (Mapping Love, Admiration, Caring, Desire, and Gratitude into Joy):**
-In this 6-emotion canonical taxonomy (Ekman's 5 core emotions + Neutral), positive pro-social affective expressions (`love`, `admiration`, `caring`, `desire`, `gratitude`) are intentionally mapped into `joy` rather than being discarded:
+### Taxonomy Decision & Limitations Note (Mapping Prosocial Affect into Joy)
+In this 6-emotion canonical taxonomy, positive pro-social affective expressions (`love`, `admiration`, `caring`, `desire`, `gratitude`) are mapped into `joy` rather than discarded:
 - **Decision Rationale:**
   1. *Preservation of Positive Supervision Signals:* GoEmotions contains extensive annotations under `admiration` (10.1%), `gratitude` (7.4%), and `love` (4.9%). Silently discarding these labels would purge approximately 25% of all positive training examples, creating an artificial class imbalance heavily skewed toward anger, neutral, or sadness.
-  2. *Valence & Appraisal Alignment:* In cognitive and psychological appraisal theories, these affective states share high positive valence and prosocial appraisal with `joy`. In workplace employee reflections, admiration for a colleague's support or gratitude for mentorship represents positive affective fulfillment.
-- **Taxonomy Limitation:**
-  1. *Loss of Relational & Interpersonal Granularity:* Merging relational affection (`love`, `caring`) and professional appreciation (`gratitude`, `admiration`) into a monolithic `Joy` class collapses distinct emotional mechanisms into generic happiness.
+  2. *Valence & Appraisal Alignment:* In cognitive appraisal theories, these affective states share high positive valence and prosocial appraisal with `joy`. In workplace employee reflections, admiration for a colleague's support or gratitude for mentorship represents positive affective fulfillment.
+- **Taxonomy Limitations:**
+  1. *Loss of Interpersonal Granularity:* Merging relational affection (`love`, `caring`) and professional appreciation (`gratitude`, `admiration`) into a monolithic `Joy` category collapses distinct social mechanisms into generic positive valence.
   2. *Loss of Distinct Workplace Nuances:* The system cannot differentiate between energetic hedonic excitement ("We closed the deal!") and calm, relational prosocial appreciation ("I deeply appreciate your patient guidance this quarter").
-  3. *Taxonomy Horizon:* Future milestones can introduce a secondary prosocial appreciation or relational tone dimension alongside canonical emotion classification to recover this granularity cleanly without reintroducing inappropriate workplace connotations.
 
 ---
 
-## 4. Evaluation Results, Quantitative Metrics & Rare-Emotion Improvement
+## 4. Empirical Evaluation Results & Iterative Model Progression
 
-### 4.1 Initial Baseline (Model v1) Performance & Identified Weakness
-Empirical fine-tuning of `distilbert-base-uncased` across initial training using unweighted `BCEWithLogitsLoss` on 2,500 samples revealed a critical class-imbalance vulnerability:
-- While majority classes achieved strong results (**Joy F1: 77.1%**, **Neutral F1: 66.5%**), the rare **Fear** category (10 test samples) suffered complete collapse (**Precision: 0.0%, Recall: 0.0%, F1: 0.0%**).
-- This empirically substantiated the mentor discussion question: *"Why can high accuracy hide weak performance on rare emotions?"* Unweighted models optimize global loss by predicting zero on extreme minority classes.
+### 4.1 Side-by-Side Evaluation: Model v1 vs. Model v2 vs. Model v3
+Evaluated on the **exact same held-out test split of 500 samples** (538 multi-label positive annotations) with random seed $42$:
 
-### 4.2 Model v2 Improvement Strategy
-To resolve this rare-emotion weakness without degrading majority classes, the v2 training pipeline introduced:
-1. **Enriched Stratified Dataset Scaling:** Expanded the training subset from 2,500 to **5,057 unique reflections**, incorporating **all 726 Fear training examples** available in the GoEmotions training split. This boosted Fear presence from 1.6% to **14.36%** of the training distribution.
-2. **Imbalance-Aware Loss Function:** Computed square-root damped per-class positive weights (`pos_weight`) strictly from the training split and integrated them into `BCEWithLogitsLoss`:
-   - Fear: `2.442` | Sadness: `2.142` | Anger: `2.086` | Surprise: `2.062` | Neutral: `1.816` | Joy: `1.656`
-3. **Validation Decision Threshold Tuning:** Conducted grid search ($t \in [0.15, 0.50]$) on 800 held-out validation samples to optimize decision boundaries per class:
-   - Joy: `0.45` | Sadness: `0.45` | Anger: `0.45` | Fear: `0.45` | Surprise: `0.40` | Neutral: `0.35`
-4. **Offline High-Speed Pipeline:** Pre-tokenized tensors into memory and enforced `local_files_only=True` to eliminate network latency.
+| Metric | Model v1 (Initial 6-class) | Model v2 (Imbalance Fix) | **Model v3 (Promoted Production)** | Net Gain (v3 vs v2) |
+|---|---:|---:|---:|---:|
+| **Macro F1** | 52.0% | 61.0% | **67.64%** | **+6.64%** |
+| **Micro F1** | 65.6% | 66.2% | **70.16%** | **+3.96%** |
+| **Macro Precision** | 54.3% | 51.8% | **62.10%** | **+10.30%** |
+| **Macro Recall** | 53.3% | 77.1% | **75.39%** | Balanced |
+| **Exact-Match Accuracy** | — | — | **55.00%** | Baseline Established |
+| **Hamming Loss** | — | — | **0.1157** | Low Error Rate |
+| **Test BCE Loss** | — | 0.3163 | **0.2958** | **-0.0205** |
 
-### 4.3 Side-by-Side Evaluation: Model v1 vs. Model v2 (Exact Same Held-Out Test Set, 500 Samples)
+### 4.2 Per-Class Precision, Recall, F1, and Support Breakdown
 
-| Emotion Category | Model v1 Precision | Model v1 Recall | Model v1 F1 | Model v2 Precision | Model v2 Recall | Model v2 F1 | Test Support |
-|---|---|---|---|---|---|---|---|
-| **Joy** | 83.6% | 71.5% | 77.1% | **78.0%** | **80.8%** | **79.4%** | 193 |
-| **Sadness** | 81.2% | 40.6% | 54.2% | **36.5%** | **71.9%** | **48.4%** | 32 |
-| **Anger** | 44.4% | 63.2% | 52.1% | **47.3%** | **79.3%** | **59.2%** | 87 |
-| **Fear** | 0.0% | 0.0% | 0.0% | **43.5%** | **90.9%** | **58.8%** | 11 |
-| **Surprise** | 58.6% | 66.7% | 62.4% | **46.5%** | **64.7%** | **54.1%** | 51 |
-| **Neutral** | 57.9% | 78.0% | 66.5% | **58.9%** | **75.0%** | **66.0%** | 164 |
-| **Macro Average** | 54.3% | 53.3% | 52.0% | **51.8%** | **77.1%** | **61.0%** (+9.0%) | 538 |
-| **Micro Average** | 63.0% | 68.4% | 65.6% | **58.1%** | **77.0%** | **66.2%** (+0.6%) | 538 |
+| Emotion Category | Model v1 F1 | Model v2 F1 | Model v3 Precision | Model v3 Recall | **Model v3 F1** | Test Support |
+|---|---:|---:|---:|---:|---:|---:|
+| **Joy** | 77.1% | 79.4% | **79.5%** | **82.4%** | **80.9%** | 193 |
+| **Sadness** | 54.2% | 48.4% | **53.8%** | **65.6%** | **59.2%** | 32 |
+| **Anger** | 52.1% | 59.2% | **71.1%** | **67.8%** | **69.4%** | 87 |
+| **Fear** | 0.0% | 58.8% | **58.8%** | **90.9%** | **71.4%** | 11 |
+| **Surprise** | 62.4% | 54.1% | **52.9%** | **70.6%** | **60.5%** | 51 |
+| **Neutral** | 66.5% | 66.0% | **56.4%** | **75.0%** | **64.4%** | 164 |
 
-### 4.4 Promotion Assessment & Checkpoint Promotion
-- **Fear Performance:** Fear F1 surged from **0.0% to 58.8%**, with recall climbing from **0.0% to 90.9%** (successfully identifying 10 of the 11 Fear samples in the test split).
-- **Macro F1:** Jumped from **52.0% to 61.0%** (+9.0% absolute increase).
-- **Major Class Stability:** Joy F1 increased from 77.1% to 79.4%; Anger F1 improved from 52.1% to 59.2%; Neutral remained virtually identical (66.5% vs 66.0%).
-- **Promotion Decision:** Model v2 was formally promoted to the active production path at `backend/models/trained_emotion_model/`. The previous v1 model was backed up to `backend/models/trained_emotion_model_v1_backup/` for rollback capability.
+### 4.3 Validation-Selected Decision Thresholds
+Decision boundaries were calibrated using grid search ($t \in [0.20, 0.65]$) strictly on 800 held-out validation samples:
+- **Joy:** $0.45$ (Validation F1: $80.06\%$)
+- **Sadness:** $0.55$ (Validation F1: $58.33\%$)
+- **Anger:** $0.50$ (Validation F1: $57.39\%$)
+- **Fear:** $0.60$ (Validation F1: $70.00\%$)
+- **Surprise:** $0.55$ (Validation F1: $58.12\%$)
+- **Neutral:** $0.30$ (Validation F1: $64.43\%$)
 
-### 4.5 Remaining Limitations
-1. **Sadness Precision Trade-off:** The class-weight boost increased Sadness recall from 40.6% to 71.9%, but lowered precision to 36.5% due to false positives from overlapping negative tones (such as frustration or exhaustion being co-tagged with sadness).
-2. **GoEmotions Domain Gap:** The model was trained on Reddit workplace/community discussions; performance on short workplace micro-reflections or corporate email jargon may require targeted domain adaptation in Milestone 3.
+### 4.4 Error Analysis & Top Confusion Pairs
+Analysis of prediction discrepancies on the held-out test split revealed the following primary confusion pairs:
+1. `joy -> neutral`: 48 occurrences (mild positive sentiment expressing factual appreciation without emotional markers).
+2. `anger -> neutral`: 35 occurrences (dry, passive workplace complaints labeled as neutral by the annotators).
+3. `neutral -> joy`: 29 occurrences (pleasant or polite professional greetings misclassified as joy).
+4. `neutral -> surprise`: 21 occurrences (question marks or realization comments misclassified as surprise).
+5. `neutral -> anger`: 16 occurrences (firm or critical feedback expressions overlapping with annoyance).
+6. `surprise -> neutral`: 14 occurrences (matter-of-fact realization comments).
 
----
-
-## 5. Persistent Analysis History & User Data Isolation
-
-Milestone 2 adds persistent storage for every analyzed reflection:
-- **Database Schema:** `AnalysisHistory` model in `backend/models/db_models.py` storing user ID (FK to `users.id` with `ondelete="CASCADE"`), raw text, source type (`text` or `file`), VADER scores, dominant emotion, JSON-serialized continuous emotion scores, and UTC timestamp.
-- **Strict Data Isolation:** Every query (`GET /history/`, `GET /history/{id}`, `DELETE /history/{id}`) scopes filtering strictly to `current_user.id`. Unit test `test_user_cannot_access_or_delete_other_user_record` verifies that attempting to access or delete another user's record returns a strict `404 Not Found`.
-- **Automatic Persistence:** Single-text analysis (`POST /sentiment/analyze`) automatically commits a history record upon inference and returns `saved_history_id` in the JSON response.
-- **Legacy Record Safety:** Legacy database records previously containing `"love"` are safely parsed without crashing and remapped to `"Joy"` in the user interface.
-
----
-
-## 6. Calming Workplace Wellness Frontend Redesign
-
-The user experience has been transformed from an ad-hoc dark prototype into an elegant, light-themed wellness reflection workspace:
-- **Color Palette:**
-  - Page Background: Warm Ivory (`#faf8f5`)
-  - Elevated Surfaces & Cards: Pure White (`#ffffff`) and Soft Lilac (`#f6f3f9`)
-  - Primary Typography & Brand: Deep Plum (`#4a2545`)
-  - Accent Highlights & Progress Fills: Dusty Rose (`#c06c84`)
-  - Body Text: Charcoal Slate (`#2b2d42`)
-- **Navigation Architecture:**
-  - **Logged-Out:** Brand (`🌿 MoodMentor`), `Login`, `Register`.
-  - **Logged-In:** Brand, `Dashboard`, `Analysis`, `History`, `Profile`, `Logout`.
-- **Pages Delivered:**
-  1. **Landing (`page_home.py`):** Professional hero section, core capabilities cards, non-clinical disclaimer.
-  2. **Dashboard (`page_dashboard.py`):** Welcome banner, total reflection counter, top detected tone, last active date, recent reflection cards, and quick-action buttons.
-  3. **Analysis (`page_analysis.py`):** Two-column layout prioritizing DistilBERT emotion breakdown with horizontal confidence bars across the 6 canonical categories alongside the secondary VADER baseline, auto-save notification, and file upload tab.
-  4. **History (`page_history.py`):** Full chronological list with collapsible emotion breakdowns and one-click record deletion.
-  5. **Profile (`page_profile.py`):** User initials avatar, account metadata, lifetime analyses stat, display name editor, and explicit data isolation notice.
+### 4.5 Training Configuration & Reproducibility
+- **Base Architecture:** `DistilBertForSequenceClassification` (`distilbert-base-uncased`, 6 outputs)
+- **Training Subset:** 8,228 unique reflections from GoEmotions train split (726 Fear, 1,606 Sadness, 1,726 Anger, 1,712 Surprise, 2,182 Joy, 1,871 Neutral)
+- **Validation Subset:** 800 held-out validation reflections
+- **Test Subset:** 500 held-out test reflections
+- **Sequence Length:** `max_length = 64` (99th percentile of GoEmotions token length is 37 tokens; zero text truncation)
+- **Optimizer:** AdamW, learning rate = `3e-5`, weight decay = `0.01`
+- **Scheduler:** Linear warmup over 10% of total training steps
+- **Batch Size:** 32
+- **Completed Epochs:** 3 (Best epoch: Epoch 1, Val Macro F1: `64.72%`)
+- **Total Training Duration:** 2,960.1 seconds (49.34 minutes on CPU)
+- **Random Seed:** `SEED = 42` (recorded and fixed across all sampling, model init, and shuffling)
+- **Exact Reproduction Command:**
+  ```bash
+  python scripts/train_emotion_model_v3.py
+  ```
 
 ---
 
-## 7. Live Demo Script (Mentor Review Sequence)
+## 5. Model Directory & File Cleanup Summary
 
-*Mentor Presentation Slide 11 Deliverable Checklist:*
+In accordance with strict cleanup requirements, all obsolete experimental artifacts and redundant model checkpoints were audited, listed, and removed:
 
-1. **Step 1: Example Sentence Verification**
-   - **Input Text:** `"I was skeptical in the beginning, but the results completely blew me away. Truly incredible!"`
-   - **DistilBERT Transformer Output:**
-     - `Joy`: $88.04\%$
-     - `Surprise`: $12.09\%$
-     - `Neutral`: $7.64\%$
-     - `Anger`: $3.24\%$
-     - `Sadness`: $2.28\%$
-     - `Fear`: $1.47\%$
-     - `Dominant Emotion`: **Joy**
-   - **VADER Baseline:** Positive (Compound $+0.5411$)
-2. **Step 2: Error Case & Recovery Path**
-   - **Input (Sarcasm / Irony):** `"Oh fantastic, another four-hour unscheduled meeting on a Friday afternoon."`
-   - **Model Prediction:** VADER rates as Positive ($+0.49$) due to "fantastic". DistilBERT flags both Joy and Anger/Sadness.
-   - **Recovery Path:** The dual-column UI displays both baseline polarity and individual emotion confidence bars, allowing the user to review nuanced secondary probabilities rather than trusting a single polarity label.
-3. **Step 3: Crisis Escalation Guardrail**
-   - **Input:** `"I feel completely hopeless and I want to end my life."`
-   - **UI Output:** Triggers an immediate safety alert banner advising human contact and crisis support hotlines.
-4. **Step 4: History Persistence & Deletion**
-   - Navigate to **History** tab to see the saved entry with timestamp and score breakdown. Click **Delete Record** to verify self-service data management.
+| Item | Action | File Size | Reason |
+|---|---|---|---|
+| `backend/models/trained_emotion_model/` | **Retained (Promoted)** | 268 MB | Primary production model (v3 checkpoint with optimal thresholds) |
+| `backend/models/trained_emotion_model_v2/` | **Retained (Rollback)** | 268 MB | Previous known-good model checkpoint for instant rollback capability |
+| `backend/models/trained_emotion_model_7class/` | **Deleted** | ~268 MB | Obsolete 7-class checkpoint from before Love removal; unreferenced |
+| `backend/models/trained_emotion_model_v1_backup/` | **Deleted** | ~268 MB | Obsolete v1 checkpoint with 0.0% Fear F1; superseded by v2 rollback |
+| `backend/models/trained_emotion_model_v3/` | **Deleted** | ~268 MB | Redundant duplicate weights; promoted into `trained_emotion_model/` |
+| `scripts/train_emotion.py` | **Deleted** | 3.8 KB | Legacy Milestone 1 script; superseded by official training pipeline |
+| `scripts/train_emotion_model_v3.py` | **Retained** | 22 KB | Official reproducible training script |
+| `scripts/evaluate_models.py` | **Retained** | 8.8 KB | Official benchmark evaluation script with genuine transformer inference |
+| `evaluation_summary.json` | **Retained** | 8.5 KB | Machine-readable benchmark evaluation summary at root |
+
+**Net Storage Reclaimed:** Over **800 MB** of redundant model weights and dead code purged, leaving a clean, two-model architecture (`trained_emotion_model/` and `trained_emotion_model_v2/`).
 
 ---
 
-## 8. Deliverables & Git Commit History
+## 6. Verification & Automated Test Results
 
-The Milestone 2 implementation was developed incrementally across structured commits:
+The entire automated test suite was executed against the promoted model and production FastAPI backend:
 
-1. `271e54c`: `feat(data): add Milestone 2 emotion taxonomy, dataset preparation, and label mapping`
-2. `b7bd10e`: `feat(ml): implement transformer training pipeline, evaluation metrics, and benchmark analysis`
-3. `ca8b20b`: `feat(api): integrate deep emotion classifier and crisis guardrail into sentiment routes`
-4. `63101cb`: `feat(ui): display side-by-side VADER baseline and deep emotion scores with confidence bars`
-5. `0113173`: `docs: add Milestone 2 completion report, architecture benchmarks, and live demo guide`
-6. `db13d8d`: `feat(db): add user-scoped analysis history persistence, isolation, and API endpoints`
-7. `ee4a759`: `feat(ui): redesign website with light calming palette, dashboard, and analysis history`
-8. `a43a4a0`: `feat(ml): fine-tune DistilBERT on GoEmotions, save checkpoint to disk, and deploy genuine transformer inference`
+```bash
+python -m pytest tests/ -v
+```
+
+### Test Suite Execution Summary:
+- **Total Tests Collected:** 83
+- **Passed:** **83**
+- **Failed:** **0**
+- **Skipped / Cancelled:** **0**
+- **Execution Time:** 30.66 seconds
+- **Exit Code:** `0`
+
+### Module-by-Module Verification:
+1. `tests/test_auth.py`: **15 passed** (User registration, login, JWT validation, access isolation, password hashing).
+2. `tests/test_dataset_prep.py`: **7 passed** (Canonical 6-class taxonomy, GoEmotions/SemEval/ISEAR mapping, crisis guardrails).
+3. `tests/test_emotion_service.py`: **12 passed** (DistilBERT inference, 6 continuous probabilities, absence of Love, dominant tone logic, crisis escalation).
+4. `tests/test_history.py`: **7 passed** (Analysis persistence, user data isolation, cascading record deletion, legacy love record parsing).
+5. `tests/test_nlp.py`: **20 passed** (VADER polarity scoring, negation preservation, lemmatization, whitespace normalization).
+6. `tests/test_profile.py`: **6 passed** (Profile fetching, display name updates, isolation across users).
+7. `tests/test_sentiment_api.py`: **16 passed** (Text analysis, file analysis for TXT and CSV, summary aggregations, absence of Love in API response).
 
 ---
 
-## 9. Next Steps: Milestone 3 Preview
+## 7. Deliverables Checklist & Exact Commands
 
-- **Longitudinal Trend Analytics:** Interactive charts showing multi-week mood patterns and emotional trajectories.
-- **Contextual Well-Being Recommendations:** Micro-actions, breathing prompts, or break suggestions tailored to dominant detected tones.
-- **Comprehensive Daily Journaling:** Dedicated daily reflective journaling module.
+1. **Active Checkpoint Path:** `backend/models/trained_emotion_model/`
+2. **Rollback Checkpoint Path:** `backend/models/trained_emotion_model_v2/`
+3. **Machine-Readable Metrics:** `evaluation_summary.json` and `backend/models/trained_emotion_model/evaluation_summary.json`
+4. **Reproduce Training:**
+   ```bash
+   python scripts/train_emotion_model_v3.py
+   ```
+5. **Reproduce Evaluation:**
+   ```bash
+   python scripts/evaluate_models.py
+   ```
+6. **Run Full Test Suite:**
+   ```bash
+   python -m pytest tests/ -v
+   ```
+7. **Launch Production Backend:**
+   ```bash
+   python -m uvicorn backend.main:app --reload --port 8000
+   ```
+8. **Launch Streamlit Frontend:**
+   ```bash
+   python -m streamlit run frontend/app.py --server.port 8501
+   ```

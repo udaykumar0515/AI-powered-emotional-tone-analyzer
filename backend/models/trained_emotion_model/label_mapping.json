@@ -1,29 +1,4 @@
 {
-  "id2label": {
-    "0": "joy",
-    "1": "sadness",
-    "2": "anger",
-    "3": "fear",
-    "4": "surprise",
-    "5": "neutral"
-  },
-  "label2id": {
-    "joy": 0,
-    "sadness": 1,
-    "anger": 2,
-    "fear": 3,
-    "surprise": 4,
-    "neutral": 5
-  },
-  "optimal_thresholds": {
-    "joy": 0.45,
-    "sadness": 0.45,
-    "anger": 0.45,
-    "fear": 0.45,
-    "surprise": 0.4,
-    "neutral": 0.35
-  },
-  "default_threshold": 0.35,
   "canonical_emotions": [
     "joy",
     "sadness",
@@ -31,5 +6,22 @@
     "fear",
     "surprise",
     "neutral"
-  ]
+  ],
+  "optimal_thresholds": {
+    "joy": 0.45,
+    "sadness": 0.55,
+    "anger": 0.5,
+    "fear": 0.6,
+    "surprise": 0.55,
+    "neutral": 0.3
+  },
+  "validation_f1": {
+    "joy": 0.8006,
+    "sadness": 0.5833,
+    "anger": 0.5739,
+    "fear": 0.7,
+    "surprise": 0.5812,
+    "neutral": 0.6443
+  },
+  "best_epoch": 1
 }
