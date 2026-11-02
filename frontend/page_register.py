@@ -55,13 +55,15 @@ def render() -> None:
                 st.error("Could not reach backend API. Is the server running?")
                 return
 
-        if resp["status_code"] == 201:
+        if resp.get("status_code") == 201:
             st.success("Account created successfully! Please sign in with your credentials.")
             st.session_state.page = "login"
             st.rerun()
-        elif resp["status_code"] == 409:
+        elif resp.get("status_code") == 409:
             st.error("An account with this email address is already registered.")
-        elif resp["status_code"] == 422:
+        elif resp.get("status_code") in (503, 504):
+            st.error(resp.get("error", "Backend server is unavailable. Please verify the backend is running on port 8000."))
+        elif resp.get("status_code") == 422:
             detail = resp["data"].get("detail", "Validation error occurred.")
             st.error(f"Validation error: {detail}")
         else:

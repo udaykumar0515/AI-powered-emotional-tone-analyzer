@@ -4,6 +4,7 @@ api_client.py – Thin HTTP wrapper around the FastAPI backend.
 All Streamlit pages call this module instead of making raw requests.
 It reads BACKEND_URL from environment (defaults to localhost:8000).
 Supports Milestone 1 & 2 Auth, Profile, Sentiment, and Analysis History endpoints.
+Includes resilient error handling so connection drops or timeouts do not crash Streamlit.
 """
 
 import os
@@ -23,107 +24,127 @@ def _headers(token: str | None = None) -> dict:
     return h
 
 
+def _request(method: str, url: str, **kwargs) -> dict:
+    """Execute HTTP request with unified error interception."""
+    try:
+        kwargs.setdefault("timeout", _TIMEOUT)
+        r = requests.request(method, url, **kwargs)
+        try:
+            data = r.json()
+        except Exception:
+            data = {"detail": r.text}
+        return {"status_code": r.status_code, "data": data}
+    except requests.exceptions.Timeout:
+        return {
+            "status_code": 504,
+            "error": "Request timed out. The backend server took too long to respond.",
+            "data": {"detail": "Request timed out. Please verify backend server responsiveness."},
+        }
+    except requests.exceptions.ConnectionError:
+        return {
+            "status_code": 503,
+            "error": "Could not connect to backend server. Please verify the backend is running on port 8000.",
+            "data": {"detail": "Backend unreachable at " + BASE_URL},
+        }
+    except Exception as e:
+        return {
+            "status_code": 500,
+            "error": str(e),
+            "data": {"detail": str(e)},
+        }
+
+
 # ── Auth ──────────────────────────────────────────────────────────────────────
 
 def register(name: str, email: str, password: str) -> dict:
-    r = requests.post(
+    return _request(
+        "POST",
         f"{BASE_URL}/auth/register",
         json={"name": name, "email": email, "password": password},
-        timeout=_TIMEOUT,
     )
-    return {"status_code": r.status_code, "data": r.json()}
 
 
 def login(email: str, password: str) -> dict:
-    r = requests.post(
+    return _request(
+        "POST",
         f"{BASE_URL}/auth/login",
         json={"email": email, "password": password},
-        timeout=_TIMEOUT,
     )
-    return {"status_code": r.status_code, "data": r.json()}
 
 
 def get_me(token: str) -> dict:
-    r = requests.get(
+    return _request(
+        "GET",
         f"{BASE_URL}/auth/me",
         headers=_headers(token),
-        timeout=_TIMEOUT,
     )
-    return {"status_code": r.status_code, "data": r.json()}
 
 
 # ── Profile ───────────────────────────────────────────────────────────────────
 
 def get_profile(token: str) -> dict:
-    r = requests.get(
+    return _request(
+        "GET",
         f"{BASE_URL}/profile/",
         headers=_headers(token),
-        timeout=_TIMEOUT,
     )
-    return {"status_code": r.status_code, "data": r.json()}
 
 
 def update_profile(token: str, name: str) -> dict:
-    r = requests.put(
+    return _request(
+        "PUT",
         f"{BASE_URL}/profile/",
         json={"name": name},
         headers=_headers(token),
-        timeout=_TIMEOUT,
     )
-    return {"status_code": r.status_code, "data": r.json()}
 
 
 # ── Sentiment & Emotion ───────────────────────────────────────────────────────
 
 def analyze_text(token: str, text: str) -> dict:
-    r = requests.post(
+    return _request(
+        "POST",
         f"{BASE_URL}/sentiment/analyze",
         json={"text": text},
         headers=_headers(token),
-        timeout=_TIMEOUT,
     )
-    return {"status_code": r.status_code, "data": r.json()}
 
 
 def analyze_file(token: str, file_bytes: bytes, filename: str, csv_column: str = "") -> dict:
     auth_header = {"Authorization": f"Bearer {token}"}
-    r = requests.post(
+    return _request(
+        "POST",
         f"{BASE_URL}/sentiment/analyze-file",
         files={"file": (filename, file_bytes, "application/octet-stream")},
         data={"csv_column": csv_column},
         headers=auth_header,
-        timeout=_TIMEOUT,
     )
-    return {"status_code": r.status_code, "data": r.json()}
 
 
 # ── Analysis History (Milestone 2) ───────────────────────────────────────────
 
 def get_history(token: str, limit: int = 50, skip: int = 0) -> dict:
-    r = requests.get(
+    return _request(
+        "GET",
         f"{BASE_URL}/history/?limit={limit}&skip={skip}",
         headers=_headers(token),
-        timeout=_TIMEOUT,
     )
-    return {"status_code": r.status_code, "data": r.json()}
 
 
 def get_history_item(token: str, history_id: int) -> dict:
-    r = requests.get(
+    return _request(
+        "GET",
         f"{BASE_URL}/history/{history_id}",
         headers=_headers(token),
-        timeout=_TIMEOUT,
     )
-    return {"status_code": r.status_code, "data": r.json()}
 
 
 def delete_history_item(token: str, history_id: int) -> dict:
-    r = requests.delete(
+    return _request(
+        "DELETE",
         f"{BASE_URL}/history/{history_id}",
         headers=_headers(token),
-        timeout=_TIMEOUT,
     )
-    return {"status_code": r.status_code, "data": r.json()}
 
 
 # ── Health ────────────────────────────────────────────────────────────────────
@@ -131,7 +152,7 @@ def delete_history_item(token: str, history_id: int) -> dict:
 def health() -> bool:
     """Return True if the backend is reachable."""
     try:
-        r = requests.get(f"{BASE_URL}/health", timeout=4)
+        r = requests.get(f"{BASE_URL}/health", timeout=3)
         return r.status_code == 200
     except requests.exceptions.RequestException:
         return False

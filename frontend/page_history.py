@@ -86,7 +86,7 @@ def render() -> None:
     token = st.session_state.token
     resp = api_client.get_history(token, limit=50)
 
-    if resp["status_code"] == 401:
+    if resp.get("status_code") == 401:
         st.error("Session expired. Please log in again.")
         st.session_state.token = None
         st.session_state.user = None
@@ -94,8 +94,8 @@ def render() -> None:
         st.rerun()
         return
 
-    if resp["status_code"] != 200:
-        st.error("Could not load your history. Please check your backend connection.")
+    if resp.get("status_code") != 200:
+        st.error(resp.get("error", "Could not load your history. Please check your backend connection."))
         return
 
     data = resp["data"]

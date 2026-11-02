@@ -44,8 +44,8 @@ def render() -> None:
     history_items = []
     total_count = 0
 
-    if resp["status_code"] == 200:
-        data = resp["data"]
+    if resp.get("status_code") == 200:
+        data = resp.get("data", {})
         history_items = data.get("items", [])
         total_count = data.get("total", len(history_items))
 

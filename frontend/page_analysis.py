@@ -230,15 +230,15 @@ def render() -> None:
                         st.error("Could not reach backend API. Is the server running?")
                         return
 
-                if resp["status_code"] == 200:
-                    _render_results(resp["data"])
-                elif resp["status_code"] == 401:
+                if resp.get("status_code") == 200:
+                    _render_results(resp.get("data", {}))
+                elif resp.get("status_code") == 401:
                     st.error("Session expired. Please log in again.")
                     st.session_state.token = None
                     st.session_state.page = "login"
                     st.rerun()
                 else:
-                    detail = resp["data"].get("detail", "Analysis failed.")
+                    detail = resp.get("data", {}).get("detail", resp.get("error", "Analysis failed."))
                     st.error(detail)
 
     # ── Tab 2: File Upload ────────────────────────────────────────────────────

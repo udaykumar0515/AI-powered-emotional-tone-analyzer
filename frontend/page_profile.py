@@ -43,8 +43,8 @@ def render() -> None:
     # Fetch history count for profile stat
     hist_resp = api_client.get_history(token, limit=1)
     total_analyses = 0
-    if hist_resp["status_code"] == 200:
-        total_analyses = hist_resp["data"].get("total", 0)
+    if hist_resp.get("status_code") == 200:
+        total_analyses = hist_resp.get("data", {}).get("total", 0)
 
     # Header Card
     initials = "".join([part[0].upper() for part in user_name.split()[:2]]) or "U"
