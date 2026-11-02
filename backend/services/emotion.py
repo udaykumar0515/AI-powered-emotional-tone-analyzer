@@ -78,7 +78,7 @@ class EmotionClassifier:
     def classify(self, text: str) -> dict:
         """
         Run genuine transformer inference on text input.
-        Returns continuous sigmoid probabilities across the 7 canonical categories.
+        Returns continuous sigmoid probabilities across the 6 canonical categories.
         """
         if not text or not text.strip():
             return {

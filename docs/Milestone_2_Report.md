@@ -51,8 +51,15 @@ To address the severe class sparsity and label fragmentation of the raw 28-class
 | **Surprise** | `surprise`, `realization`, `curiosity`, `confusion` | `surprise`, `anticipation` | — | Positive |
 | **Neutral** | `neutral` | `neutral` | — | Neutral |
 
-**Taxonomy Decision Note on Love / Admiration:**
-In this 6-emotion taxonomy (Ekman's 5 core emotions + Neutral), positive pro-social affective expressions (`love`, `admiration`, `caring`, `desire`, `gratitude`) are intentionally mapped into `joy` (high positive valence, appreciation, and fulfillment) rather than being discarded. This retains all positive affective supervision signals in the dataset while presenting clean, canonical categories to users.
+**Taxonomy Decision & Limitations Note (Mapping Love, Admiration, Caring, Desire, and Gratitude into Joy):**
+In this 6-emotion canonical taxonomy (Ekman's 5 core emotions + Neutral), positive pro-social affective expressions (`love`, `admiration`, `caring`, `desire`, `gratitude`) are intentionally mapped into `joy` rather than being discarded:
+- **Decision Rationale:**
+  1. *Preservation of Positive Supervision Signals:* GoEmotions contains extensive annotations under `admiration` (10.1%), `gratitude` (7.4%), and `love` (4.9%). Silently discarding these labels would purge approximately 25% of all positive training examples, creating an artificial class imbalance heavily skewed toward anger, neutral, or sadness.
+  2. *Valence & Appraisal Alignment:* In cognitive and psychological appraisal theories, these affective states share high positive valence and prosocial appraisal with `joy`. In workplace employee reflections, admiration for a colleague's support or gratitude for mentorship represents positive affective fulfillment.
+- **Taxonomy Limitation:**
+  1. *Loss of Relational & Interpersonal Granularity:* Merging relational affection (`love`, `caring`) and professional appreciation (`gratitude`, `admiration`) into a monolithic `Joy` class collapses distinct emotional mechanisms into generic happiness.
+  2. *Loss of Distinct Workplace Nuances:* The system cannot differentiate between energetic hedonic excitement ("We closed the deal!") and calm, relational prosocial appreciation ("I deeply appreciate your patient guidance this quarter").
+  3. *Taxonomy Horizon:* Future milestones can introduce a secondary prosocial appreciation or relational tone dimension alongside canonical emotion classification to recover this granularity cleanly without reintroducing inappropriate workplace connotations.
 
 ---
 

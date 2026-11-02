@@ -91,6 +91,21 @@ class TestAnalyzeText:
         assert "Negative" in summary
         assert "Neutral" in summary
 
+    def test_example_sentence_6class_and_absence_of_love(self, client):
+        token = _register_and_token(client)
+        resp = client.post(
+            "/sentiment/analyze",
+            json={"text": "I was skeptical in the beginning, but the results completely blew me away. Truly incredible!"},
+            headers=_auth(token),
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        item = data["results"][0]
+        assert "love" not in item.get("emotions", {})
+        assert set(item.get("emotions", {}).keys()) == {"joy", "sadness", "anger", "fear", "surprise", "neutral"}
+        assert item["dominant_emotion"] == "joy"
+        assert item["emotions"]["joy"] > 0.8
+
 
 class TestAnalyzeFile:
     def _upload(self, client, token, content: bytes, filename: str, column: str = ""):
