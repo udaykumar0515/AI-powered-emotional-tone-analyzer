@@ -47,3 +47,5 @@ data/
 *.onnx
 *.pdf
 backend/models/trained_emotion_model_7class/
+backend/models/trained_emotion_model_v1_backup/
+backend/models/trained_emotion_model_v2/

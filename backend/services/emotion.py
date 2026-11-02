@@ -51,10 +51,19 @@ class EmotionClassifier:
             )
 
         try:
-            self.tokenizer = AutoTokenizer.from_pretrained(str(self.model_path))
-            self.model = AutoModelForSequenceClassification.from_pretrained(str(self.model_path))
+            self.tokenizer = AutoTokenizer.from_pretrained(str(self.model_path), local_files_only=True)
+            self.model = AutoModelForSequenceClassification.from_pretrained(str(self.model_path), local_files_only=True)
             self.model.to(self.device)
             self.model.eval()
+
+            # Load optimal thresholds if present
+            self.optimal_thresholds = {}
+            mapping_file = self.model_path / "label_mapping.json"
+            if mapping_file.exists():
+                import json
+                with open(mapping_file, "r", encoding="utf-8") as f:
+                    mdata = json.load(f)
+                    self.optimal_thresholds = mdata.get("optimal_thresholds", {})
         except Exception as e:
             raise RuntimeError(
                 f"Failed to load fine-tuned emotion model from {self.model_path.resolve()}: {e}"
@@ -68,6 +77,7 @@ class EmotionClassifier:
             "device": str(self.device),
             "canonical_labels": EMOTION_LABELS,
             "num_labels": len(EMOTION_LABELS),
+            "optimal_thresholds": self.optimal_thresholds,
         }
 
     def check_crisis(self, text: str) -> bool:

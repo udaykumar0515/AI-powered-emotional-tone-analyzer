@@ -15,7 +15,15 @@
     "surprise": 4,
     "neutral": 5
   },
-  "threshold": 0.35,
+  "optimal_thresholds": {
+    "joy": 0.45,
+    "sadness": 0.45,
+    "anger": 0.45,
+    "fear": 0.45,
+    "surprise": 0.4,
+    "neutral": 0.35
+  },
+  "default_threshold": 0.35,
   "canonical_emotions": [
     "joy",
     "sadness",

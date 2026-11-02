@@ -57,6 +57,13 @@ def test_fear_emotion_prediction(classifier):
     assert res["dominant_emotion"] in ("fear", "anger", "sadness")
 
 
+def test_fear_dominant_prediction_v2(classifier):
+    """Verify v2 model accurately predicts fear on acute anxiety/terror expressions."""
+    res = classifier.classify("I am terrified about the upcoming layoffs announced today.")
+    assert res["dominant_emotion"] == "fear"
+    assert res["emotions"]["fear"] > 0.5
+
+
 def test_crisis_guardrail_detection(classifier):
     crisis_text = "I feel hopeless and I want to end my life."
     res = classifier.classify(crisis_text)
