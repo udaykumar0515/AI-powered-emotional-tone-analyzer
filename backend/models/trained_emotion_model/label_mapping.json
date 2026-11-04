@@ -8,20 +8,20 @@
     "neutral"
   ],
   "optimal_thresholds": {
-    "joy": 0.45,
-    "sadness": 0.55,
-    "anger": 0.5,
-    "fear": 0.6,
-    "surprise": 0.55,
-    "neutral": 0.3
+    "joy": 0.37,
+    "sadness": 0.59,
+    "anger": 0.49,
+    "fear": 0.65,
+    "surprise": 0.35,
+    "neutral": 0.33
   },
   "validation_f1": {
-    "joy": 0.8006,
-    "sadness": 0.5833,
-    "anger": 0.5739,
-    "fear": 0.7,
-    "surprise": 0.5812,
-    "neutral": 0.6443
+    "joy": 0.8084,
+    "sadness": 0.5714,
+    "anger": 0.5992,
+    "fear": 0.7778,
+    "surprise": 0.6116,
+    "neutral": 0.6397
   },
   "best_epoch": 1
 }

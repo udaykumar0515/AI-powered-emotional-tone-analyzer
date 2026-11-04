@@ -1,16 +1,14 @@
 """
 train_emotion_model.py – DistilBERT Fine-Tuning, Threshold Calibration, and Benchmark Evaluation for MoodMentor.
 
-Milestone 2 Model Improvement:
-- Starts from base pretrained `distilbert-base-uncased`.
-- Exact 6-class canonical emotion taxonomy: [joy, sadness, anger, fear, surprise, neutral].
-- Direct local arrow dataset loading from local cache (zero network calls, zero file locking issues).
-- High-efficiency sequence representation: max_length=64 (covers >99% of GoEmotions comments).
-- Scaled training subset: ~8,400 diverse samples (including all 726 Fear samples, balanced across other 5 classes).
-- Calibrated BCEWithLogitsLoss positive weights to curb false positives while retaining high recall.
-- Per-class threshold tuning on validation data only.
-- Evaluation on the exact held-out 500-sample test set (held-out test benchmark).
-- Output: backend/models/trained_emotion_model/
+Controlled Multi-Label Emotion Classification Pipeline:
+- Base model: distilbert-base-uncased
+- Canonical 6-class taxonomy: [joy, sadness, anger, fear, surprise, neutral]
+- Local Arrow cache loading (zero network dependencies)
+- Damped positive class weighting to balance precision and recall
+- Per-class threshold tuning strictly on validation split
+- Untouched held-out 500-sample test evaluation
+- Target model directory: backend/models/trained_emotion_model/
 """
 
 import os
@@ -35,11 +33,11 @@ from sklearn.metrics import (
 from transformers import AutoTokenizer, AutoModelForSequenceClassification, get_linear_schedule_with_warmup
 from datasets import Dataset as HFDataset
 
-# Enforce offline mode
+# Enforce strict offline execution
 os.environ["HF_DATASETS_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
+torch.set_num_threads(12)
 
-# Project root path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
@@ -90,7 +88,6 @@ def load_goemotions_direct():
 
     raw_label_names = raw_splits["train"].features["labels"].feature.names
 
-    # Map raw indices to canonical indices
     raw_to_canon = {}
     for idx, raw_name in enumerate(raw_label_names):
         canon_name = GOEMOTIONS_MAPPING.get(raw_name, "neutral")
@@ -117,33 +114,36 @@ def load_goemotions_direct():
     return splits
 
 
-def select_v3_training_subset(train_texts, train_labels, seed=SEED):
+def select_balanced_training_subset(train_texts, train_labels, seed=SEED,
+                                    fear_cap=None, sadness_cap=2500, anger_cap=2500,
+                                    surprise_cap=2500, joy_cap=2500, neutral_cap=2500):
     """
     Select an expanded, high-representation training subset:
     - 100% of all fear samples (726 samples)
-    - Up to 1,500 samples for sadness, anger, surprise
-    - Up to 1,600 samples for joy, neutral
-    Total target: ~8,400 samples (strictly from train split).
+    - 2,500 samples for sadness, anger, surprise
+    - 2,500 samples for joy, neutral
+    Total unique samples: ~10,500.
     """
     labels_arr = np.array(train_labels)
     n = len(train_texts)
     selected = set()
     rng = random.Random(seed)
 
-    # 1. All fear
+    # 1. Fear (rare class: take 100%)
     fear_idx = EMOTION_TO_ID["fear"]
     fear_indices = [i for i in range(n) if labels_arr[i, fear_idx] == 1.0]
     selected.update(fear_indices)
     print(f"  -> Selected all {len(fear_indices)} fear samples.")
 
-    # 2. Add rare & medium classes
-    for emo, cap in [
-        ("sadness", 1500),
-        ("anger", 1500),
-        ("surprise", 1500),
-        ("joy", 1600),
-        ("neutral", 1600),
-    ]:
+    # 2. Add weak and balanced classes
+    caps = [
+        ("sadness", sadness_cap),
+        ("anger", anger_cap),
+        ("surprise", surprise_cap),
+        ("joy", joy_cap),
+        ("neutral", neutral_cap),
+    ]
+    for emo, cap in caps:
         idx = EMOTION_TO_ID[emo]
         pool = [i for i in range(n) if labels_arr[i, idx] == 1.0]
         rng.shuffle(pool)
@@ -155,26 +155,26 @@ def select_v3_training_subset(train_texts, train_labels, seed=SEED):
 
     sub_texts = [train_texts[i] for i in all_idx]
     sub_labels = [train_labels[i] for i in all_idx]
-    print(f"Total unique samples in v3 training subset: {len(sub_texts)}")
+    print(f"Total unique samples in training subset: {len(sub_texts)}")
     return sub_texts, sub_labels
 
 
-def compute_class_weights(labels_list):
+def compute_damped_class_weights(labels_list, max_weight=1.5):
     """
-    Compute moderate positive weights to balance recall without collapsing precision.
-    pos_weight = clip(sqrt(N_neg / N_pos) * 0.85, min=1.0, max=2.5)
+    Compute damped positive weights to balance recall without collapsing precision.
+    pos_weight = clip(sqrt(N_neg / N_pos) * 0.65, min=1.0, max=max_weight)
     """
     labels_arr = np.array(labels_list)
     n = len(labels_arr)
     pos = labels_arr.sum(axis=0)
     weights = []
 
-    print("\nClass Distribution & Positive Weights in Training Subset:")
+    print("\nClass Distribution & Damped Positive Weights in Training Subset:")
     for i, label in enumerate(EMOTION_LABELS):
         p_count = float(pos[i])
         n_count = float(n - p_count)
         ratio = n_count / max(1.0, p_count)
-        w = float(np.clip(np.sqrt(ratio) * 0.85, 1.0, 2.5))
+        w = float(np.clip(np.sqrt(ratio) * 0.65, 1.0, max_weight))
         weights.append(w)
         pct = (p_count / n) * 100
         print(f"  {label:<10}: {int(p_count):>5} / {n} ({pct:5.2f}%) | PosWeight = {w:.3f}")
@@ -184,8 +184,8 @@ def compute_class_weights(labels_list):
 
 def tune_thresholds_on_validation(model, val_loader, device):
     """
-    Tune per-class decision thresholds on validation data only.
-    Grid search t in [0.20, 0.60] to maximize per-class F1 score.
+    Fine-grained threshold grid search on validation data only.
+    Grid search t in [0.25, 0.65] with step 0.02.
     """
     model.eval()
     all_probs = []
@@ -204,7 +204,7 @@ def tune_thresholds_on_validation(model, val_loader, device):
     all_probs = np.vstack(all_probs)
     all_targets = np.vstack(all_targets)
 
-    candidate_thresholds = np.arange(0.20, 0.65, 0.05)
+    candidate_thresholds = np.arange(0.25, 0.67, 0.02)
     best_thresholds = {}
     best_val_f1s = {}
 
@@ -270,7 +270,6 @@ def evaluate_on_test(model, test_loader, device, thresholds=None):
     macro_prec = float(precision_score(all_targets, preds, average="macro", zero_division=0))
     macro_rec = float(recall_score(all_targets, preds, average="macro", zero_division=0))
 
-    # Exact-match subset accuracy and Hamming loss
     exact_match_acc = float(accuracy_score(all_targets, preds))
     h_loss = float(hamming_loss(all_targets, preds))
 
@@ -306,7 +305,6 @@ def perform_error_analysis(targets, preds, probs, texts):
         true_emotions = [EMOTION_LABELS[j] for j in range(len(EMOTION_LABELS)) if targets[i, j] == 1.0]
         pred_emotions = [EMOTION_LABELS[j] for j in range(len(EMOTION_LABELS)) if preds[i, j] == 1.0]
 
-        # Check mismatches
         if set(true_emotions) != set(pred_emotions):
             for t_emo in true_emotions:
                 for p_emo in pred_emotions:
@@ -327,14 +325,16 @@ def perform_error_analysis(targets, preds, probs, texts):
     return analysis
 
 
-def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.01):
+def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.01,
+                   max_pos_weight=1.5, sadness_cap=2500, anger_cap=2500, surprise_cap=2500,
+                   output_checkpoint_dir=OUTPUT_DIR):
     print("=" * 80)
-    print("MOODMENTOR MODEL IMPROVEMENT: DISTILBERT FINE-TUNING EXPERIMENT (V3)")
-    print(f"Configuration: epochs={epochs}, lr={lr}, batch_size={batch_size}, max_len={max_len}, weight_decay={weight_decay}")
+    print("MOODMENTOR MODEL IMPROVEMENT: CONTROLLED DISTILBERT EXPERIMENT")
+    print(f"Hyperparameters: epochs={epochs}, lr={lr}, batch_size={batch_size}, max_len={max_len}, weight_decay={weight_decay}, max_pos_weight={max_pos_weight}")
     print("=" * 80)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Compute Device: {device}")
+    print(f"Compute Device: {device} (PyTorch threads: {torch.get_num_threads()})")
 
     # 1. Load Data
     splits = load_goemotions_direct()
@@ -343,7 +343,10 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.
     test_texts, test_labels = splits["test"]
 
     # 2. Select Subsets
-    sub_train_texts, sub_train_labels = select_v3_training_subset(train_texts, train_labels, seed=SEED)
+    sub_train_texts, sub_train_labels = select_balanced_training_subset(
+        train_texts, train_labels, seed=SEED,
+        sadness_cap=sadness_cap, anger_cap=anger_cap, surprise_cap=surprise_cap,
+    )
 
     # Fixed 800 val samples
     rng_val = random.Random(SEED)
@@ -352,7 +355,7 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.
     sub_val_texts = [val_texts[i] for i in val_idx[:800]]
     sub_val_labels = [val_labels[i] for i in val_idx[:800]]
 
-    # Exact same 500 test samples as v1 and v2 baseline
+    # Untouched 500 test samples (seed 42)
     rng_test = random.Random(SEED)
     test_idx = list(range(len(test_texts)))
     rng_test.shuffle(test_idx)
@@ -362,13 +365,13 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.
     print(f"\nDataset Partitions: Train={len(sub_train_texts)}, Val={len(sub_val_texts)}, Test={len(sub_test_texts)}")
 
     # 3. Class weights
-    pos_weights = compute_class_weights(sub_train_labels)
+    pos_weights = compute_damped_class_weights(sub_train_labels, max_weight=max_pos_weight)
 
     # 4. Tokenization
     print(f"\nInitializing tokenizer ({BASE_MODEL_NAME}, local_files_only=True)...")
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL_NAME, local_files_only=True)
 
-    print("Pre-tokenizing datasets in memory (max_len=64)...")
+    print(f"Pre-tokenizing datasets in memory (max_len={max_len})...")
     t0 = time.time()
     train_enc = tokenizer(sub_train_texts, padding="max_length", truncation=True, max_length=max_len, return_tensors="pt")
     val_enc = tokenizer(sub_val_texts, padding="max_length", truncation=True, max_length=max_len, return_tensors="pt")
@@ -400,7 +403,7 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.
     warmup_steps = int(total_steps * 0.10)
     scheduler = get_linear_schedule_with_warmup(optimizer, num_warmup_steps=warmup_steps, num_training_steps=total_steps)
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    output_checkpoint_dir.mkdir(parents=True, exist_ok=True)
     best_val_macro_f1 = -1.0
     best_epoch = 1
     t_start = time.time()
@@ -454,11 +457,10 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.
             best_val_macro_f1 = val_macro_f1
             best_epoch = epoch
             print(f"  >>> Best validation Macro F1 achieved ({val_macro_f1 * 100:.2f}%). Saving checkpoint...")
-            model.save_pretrained(str(OUTPUT_DIR))
-            tokenizer.save_pretrained(str(OUTPUT_DIR))
+            model.save_pretrained(str(output_checkpoint_dir))
+            tokenizer.save_pretrained(str(output_checkpoint_dir))
 
-            # Save label mapping & thresholds
-            with open(OUTPUT_DIR / "label_mapping.json", "w", encoding="utf-8") as f:
+            with open(output_checkpoint_dir / "label_mapping.json", "w", encoding="utf-8") as f:
                 json.dump({
                     "canonical_emotions": EMOTION_LABELS,
                     "optimal_thresholds": val_thresholds,
@@ -474,16 +476,16 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.
     print("FINAL HELD-OUT TEST EVALUATION (500 Samples)")
     print("=" * 80)
 
-    best_model = AutoModelForSequenceClassification.from_pretrained(str(OUTPUT_DIR), local_files_only=True)
+    best_model = AutoModelForSequenceClassification.from_pretrained(str(output_checkpoint_dir), local_files_only=True)
     best_model.to(device)
 
-    with open(OUTPUT_DIR / "label_mapping.json", "r", encoding="utf-8") as f:
+    with open(output_checkpoint_dir / "label_mapping.json", "r", encoding="utf-8") as f:
         mdata = json.load(f)
         optimal_t = mdata.get("optimal_thresholds", {})
 
     test_res = evaluate_on_test(best_model, test_loader, device, thresholds=optimal_t)
 
-    print(f"\nFinal Test Set Results (v3):")
+    print(f"\nFinal Test Set Results:")
     print(f"  Test Loss:                {test_res['test_loss']:.4f}")
     print(f"  Test Macro F1:            {test_res['macro_f1'] * 100:.2f}%")
     print(f"  Test Micro F1:            {test_res['micro_f1'] * 100:.2f}%")
@@ -497,7 +499,6 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.
         m = test_res["report"][label]
         print(f"  {label:<10} | Precision: {m['precision'] * 100:5.1f}% | Recall: {m['recall'] * 100:5.1f}% | F1: {m['f1-score'] * 100:5.1f}% | Support: {int(m['support'])}")
 
-    # Error analysis
     error_info = perform_error_analysis(
         test_res["targets"],
         test_res["predictions"],
@@ -509,9 +510,8 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.
     for pair, count in error_info["confusion_pairs"].items():
         print(f"  {pair}: {count} occurrences")
 
-    # Save summary artifacts
     summary = {
-                "base_model": BASE_MODEL_NAME,
+        "base_model": BASE_MODEL_NAME,
         "best_epoch": best_epoch,
         "best_val_macro_f1": best_val_macro_f1,
         "test_macro_f1": test_res["macro_f1"],
@@ -528,13 +528,15 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.
         "total_training_time_seconds": round(total_time, 1),
     }
 
-    with open(OUTPUT_DIR / "evaluation_summary.json", "w", encoding="utf-8") as f:
+    with open(output_checkpoint_dir / "evaluation_summary.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 
-    # Save training configuration
+    with open(ROOT_DIR / "evaluation_summary.json", "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=2)
+
     train_cfg = {
         "model_architecture": "DistilBertForSequenceClassification",
-                "base_model": BASE_MODEL_NAME,
+        "base_model": BASE_MODEL_NAME,
         "canonical_emotions": EMOTION_LABELS,
         "num_labels": len(EMOTION_LABELS),
         "loss_function": "BCEWithLogitsLoss_weighted",
@@ -553,13 +555,12 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.
         "random_seed": SEED,
     }
 
-    with open(OUTPUT_DIR / "training_config.json", "w", encoding="utf-8") as f:
+    with open(output_checkpoint_dir / "training_config.json", "w", encoding="utf-8") as f:
         json.dump(train_cfg, f, indent=2)
 
-    print(f"\nAll model artifacts successfully saved to: {OUTPUT_DIR.resolve()}")
+    print(f"\nAll model artifacts successfully saved to: {output_checkpoint_dir.resolve()}")
     return summary
 
 
 if __name__ == "__main__":
-    run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=64, weight_decay=0.01)
-
+    run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.01, max_pos_weight=1.5)

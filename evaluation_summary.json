@@ -1,96 +1,96 @@
 {
   "base_model": "distilbert-base-uncased",
   "best_epoch": 1,
-  "best_val_macro_f1": 0.6472166666666667,
-  "test_macro_f1": 0.6763556728101738,
-  "test_micro_f1": 0.7016337059329321,
-  "test_macro_precision": 0.621028692377547,
-  "test_macro_recall": 0.753869729743918,
-  "exact_match_accuracy": 0.55,
-  "hamming_loss": 0.11566666666666667,
-  "test_loss": 0.2957846438512206,
+  "best_val_macro_f1": 0.6680166666666668,
+  "test_macro_f1": 0.6813972584582855,
+  "test_micro_f1": 0.7038019451812555,
+  "test_macro_precision": 0.6356085048559494,
+  "test_macro_recall": 0.739788871679913,
+  "exact_match_accuracy": 0.576,
+  "hamming_loss": 0.11166666666666666,
+  "test_loss": 0.2676591295748949,
   "per_class_metrics": {
     "joy": {
-      "precision": 0.795,
-      "recall": 0.8238341968911918,
-      "f1-score": 0.8091603053435115,
+      "precision": 0.8020833333333334,
+      "recall": 0.7979274611398963,
+      "f1-score": 0.8,
       "support": 193.0
     },
     "sadness": {
-      "precision": 0.5384615384615384,
+      "precision": 0.5,
       "recall": 0.65625,
-      "f1-score": 0.5915492957746479,
+      "f1-score": 0.5675675675675675,
       "support": 32.0
     },
     "anger": {
-      "precision": 0.7108433734939759,
-      "recall": 0.6781609195402298,
-      "f1-score": 0.6941176470588235,
+      "precision": 0.6391752577319587,
+      "recall": 0.7126436781609196,
+      "f1-score": 0.6739130434782609,
       "support": 87.0
     },
     "fear": {
-      "precision": 0.5882352941176471,
-      "recall": 0.9090909090909091,
-      "f1-score": 0.7142857142857143,
+      "precision": 0.6923076923076923,
+      "recall": 0.8181818181818182,
+      "f1-score": 0.75,
       "support": 11.0
     },
     "surprise": {
-      "precision": 0.5294117647058824,
-      "recall": 0.7058823529411765,
-      "f1-score": 0.6050420168067226,
+      "precision": 0.5416666666666666,
+      "recall": 0.7647058823529411,
+      "f1-score": 0.6341463414634146,
       "support": 51.0
     },
     "neutral": {
-      "precision": 0.5642201834862385,
-      "recall": 0.75,
-      "f1-score": 0.643979057591623,
+      "precision": 0.6384180790960452,
+      "recall": 0.6890243902439024,
+      "f1-score": 0.6627565982404692,
       "support": 164.0
     },
     "micro avg": {
-      "precision": 0.6528,
-      "recall": 0.758364312267658,
-      "f1-score": 0.7016337059329321,
+      "precision": 0.6711635750421585,
+      "recall": 0.7397769516728625,
+      "f1-score": 0.7038019451812555,
       "support": 538.0
     },
     "macro avg": {
-      "precision": 0.621028692377547,
-      "recall": 0.753869729743918,
-      "f1-score": 0.6763556728101738,
+      "precision": 0.6356085048559494,
+      "recall": 0.739788871679913,
+      "f1-score": 0.6813972584582855,
       "support": 538.0
     },
     "weighted avg": {
-      "precision": 0.66637888671335,
-      "recall": 0.758364312267658,
-      "f1-score": 0.7059713807611822,
+      "precision": 0.6809503352103156,
+      "recall": 0.7397769516728625,
+      "f1-score": 0.707204725782234,
       "support": 538.0
     },
     "samples avg": {
-      "precision": 0.697,
-      "recall": 0.773,
-      "f1-score": 0.7146666666666667,
+      "precision": 0.6996666666666667,
+      "recall": 0.753,
+      "f1-score": 0.7096666666666668,
       "support": 538.0
     }
   },
   "optimal_thresholds": {
-    "joy": 0.45,
-    "sadness": 0.55,
-    "anger": 0.5,
-    "fear": 0.6,
-    "surprise": 0.55,
-    "neutral": 0.3
+    "joy": 0.37,
+    "sadness": 0.59,
+    "anger": 0.49,
+    "fear": 0.65,
+    "surprise": 0.35,
+    "neutral": 0.33
   },
   "error_analysis": {
     "confusion_pairs": {
-      "joy -> neutral": 48,
-      "anger -> neutral": 35,
-      "neutral -> joy": 29,
-      "neutral -> surprise": 21,
-      "neutral -> anger": 16,
-      "surprise -> neutral": 14,
-      "joy -> surprise": 11,
-      "anger -> joy": 10,
-      "surprise -> joy": 9,
-      "neutral -> sadness": 8
+      "joy -> neutral": 35,
+      "neutral -> joy": 27,
+      "anger -> neutral": 25,
+      "neutral -> surprise": 24,
+      "neutral -> anger": 21,
+      "joy -> surprise": 15,
+      "neutral -> sadness": 12,
+      "joy -> anger": 10,
+      "surprise -> joy": 8,
+      "joy -> sadness": 8
     },
     "notable_errors": [
       {
@@ -103,12 +103,12 @@
           "neutral"
         ],
         "scores": {
-          "joy": 0.4997,
-          "sadness": 0.0887,
-          "anger": 0.0868,
-          "fear": 0.0493,
-          "surprise": 0.0981,
-          "neutral": 0.5907
+          "joy": 0.4269,
+          "sadness": 0.0548,
+          "anger": 0.0435,
+          "fear": 0.018,
+          "surprise": 0.0703,
+          "neutral": 0.5438
         }
       },
       {
@@ -121,12 +121,12 @@
           "neutral"
         ],
         "scores": {
-          "joy": 0.6664,
-          "sadness": 0.0534,
-          "anger": 0.0873,
-          "fear": 0.0423,
-          "surprise": 0.0761,
-          "neutral": 0.6101
+          "joy": 0.5722,
+          "sadness": 0.0357,
+          "anger": 0.0551,
+          "fear": 0.0208,
+          "surprise": 0.0507,
+          "neutral": 0.6609
         }
       },
       {
@@ -139,30 +139,12 @@
           "neutral"
         ],
         "scores": {
-          "joy": 0.1089,
-          "sadness": 0.2381,
-          "anger": 0.6397,
-          "fear": 0.1168,
-          "surprise": 0.0542,
-          "neutral": 0.3924
-        }
-      },
-      {
-        "text": "Fuuuuuck. That\u2019s the worst I\u2019ve seen.",
-        "true_emotions": [
-          "anger"
-        ],
-        "pred_emotions": [
-          "sadness",
-          "anger"
-        ],
-        "scores": {
-          "joy": 0.1225,
-          "sadness": 0.612,
-          "anger": 0.5355,
-          "fear": 0.2947,
-          "surprise": 0.0628,
-          "neutral": 0.071
+          "joy": 0.0661,
+          "sadness": 0.1641,
+          "anger": 0.5937,
+          "fear": 0.0319,
+          "surprise": 0.0318,
+          "neutral": 0.397
         }
       },
       {
@@ -174,30 +156,30 @@
           "fear"
         ],
         "scores": {
-          "joy": 0.3535,
-          "sadness": 0.26,
-          "anger": 0.0733,
-          "fear": 0.7928,
-          "surprise": 0.1932,
-          "neutral": 0.1076
+          "joy": 0.2658,
+          "sadness": 0.1085,
+          "anger": 0.0847,
+          "fear": 0.7292,
+          "surprise": 0.1032,
+          "neutral": 0.2073
         }
       },
       {
-        "text": "The thing to understand about [NAME] is that he's a complete moron.",
+        "text": "Did anyone see [NAME] get pushed around by [NAME] and [NAME] in the post win lineup? I burst out laughing!",
         "true_emotions": [
-          "anger"
+          "joy",
+          "surprise"
         ],
         "pred_emotions": [
-          "anger",
-          "neutral"
+          "surprise"
         ],
         "scores": {
-          "joy": 0.0766,
-          "sadness": 0.1171,
-          "anger": 0.6393,
-          "fear": 0.0431,
-          "surprise": 0.2008,
-          "neutral": 0.3718
+          "joy": 0.1556,
+          "sadness": 0.0416,
+          "anger": 0.0443,
+          "fear": 0.024,
+          "surprise": 0.9009,
+          "neutral": 0.1487
         }
       },
       {
@@ -210,30 +192,12 @@
           "joy"
         ],
         "scores": {
-          "joy": 0.9065,
-          "sadness": 0.0424,
-          "anger": 0.0993,
-          "fear": 0.0354,
-          "surprise": 0.1404,
-          "neutral": 0.1561
-        }
-      },
-      {
-        "text": "A horrendous amount of Sesame oil, god, that would be awful.",
-        "true_emotions": [
-          "anger"
-        ],
-        "pred_emotions": [
-          "anger",
-          "fear"
-        ],
-        "scores": {
-          "joy": 0.1751,
-          "sadness": 0.1708,
-          "anger": 0.5114,
-          "fear": 0.8103,
-          "surprise": 0.0874,
-          "neutral": 0.1028
+          "joy": 0.8869,
+          "sadness": 0.025,
+          "anger": 0.0825,
+          "fear": 0.0146,
+          "surprise": 0.0502,
+          "neutral": 0.2036
         }
       },
       {
@@ -242,34 +206,68 @@
           "neutral"
         ],
         "pred_emotions": [
+          "surprise"
+        ],
+        "scores": {
+          "joy": 0.2591,
+          "sadness": 0.0791,
+          "anger": 0.0293,
+          "fear": 0.0118,
+          "surprise": 0.5551,
+          "neutral": 0.2956
+        }
+      },
+      {
+        "text": "I've been really into reading nonfiction lately and ancient religious history sounds fascinating! Do you have any books you recommend?",
+        "true_emotions": [
+          "surprise"
+        ],
+        "pred_emotions": [
           "joy",
           "surprise"
         ],
         "scores": {
-          "joy": 0.4565,
-          "sadness": 0.0595,
-          "anger": 0.048,
-          "fear": 0.0294,
-          "surprise": 0.652,
-          "neutral": 0.2249
+          "joy": 0.4333,
+          "sadness": 0.021,
+          "anger": 0.0371,
+          "fear": 0.0212,
+          "surprise": 0.8316,
+          "neutral": 0.1219
         }
       },
       {
-        "text": "[NAME] and [NAME] are my favorite gay couple",
+        "text": "The entire culture of NE is win at all costs. Not sure where you live but if that kid shovels snow..tell mom to him bring home .",
         "true_emotions": [
-          "joy"
+          "neutral"
         ],
         "pred_emotions": [
-          "joy",
+          "surprise",
           "neutral"
         ],
         "scores": {
-          "joy": 0.629,
-          "sadness": 0.0565,
-          "anger": 0.1026,
-          "fear": 0.0202,
-          "surprise": 0.1149,
-          "neutral": 0.414
+          "joy": 0.0805,
+          "sadness": 0.0445,
+          "anger": 0.0614,
+          "fear": 0.0258,
+          "surprise": 0.6826,
+          "neutral": 0.3907
+        }
+      },
+      {
+        "text": "Every time I see someone walking around with their toddler now all I can think is *poor basrard, he has no idea what's coming*.",
+        "true_emotions": [
+          "neutral"
+        ],
+        "pred_emotions": [
+          "sadness"
+        ],
+        "scores": {
+          "joy": 0.0335,
+          "sadness": 0.7167,
+          "anger": 0.0833,
+          "fear": 0.0408,
+          "surprise": 0.2507,
+          "neutral": 0.1139
         }
       }
     ]
@@ -277,71 +275,70 @@
   "training_history": [
     {
       "epoch": 1,
-      "train_loss": 0.5543,
-      "val_macro_f1": 0.6472,
+      "train_loss": 0.4423,
+      "val_macro_f1": 0.668,
       "val_per_class_f1": {
-        "joy": 0.8006,
-        "sadness": 0.5833,
-        "anger": 0.5739,
-        "fear": 0.7,
-        "surprise": 0.5812,
-        "neutral": 0.6443
+        "joy": 0.8084,
+        "sadness": 0.5714,
+        "anger": 0.5992,
+        "fear": 0.7778,
+        "surprise": 0.6116,
+        "neutral": 0.6397
       },
       "val_thresholds": {
-        "joy": 0.45,
-        "sadness": 0.55,
-        "anger": 0.5,
-        "fear": 0.6,
-        "surprise": 0.55,
-        "neutral": 0.3
+        "joy": 0.37,
+        "sadness": 0.59,
+        "anger": 0.49,
+        "fear": 0.65,
+        "surprise": 0.35,
+        "neutral": 0.33
       },
-      "duration_seconds": 1495.0
+      "duration_seconds": 974.1
     },
     {
       "epoch": 2,
-      "train_loss": 0.376,
-      "val_macro_f1": 0.6309,
+      "train_loss": 0.301,
+      "val_macro_f1": 0.6625,
       "val_per_class_f1": {
-        "joy": 0.8112,
-        "sadness": 0.592,
-        "anger": 0.5666,
-        "fear": 0.5385,
-        "surprise": 0.6159,
-        "neutral": 0.6609
+        "joy": 0.8111,
+        "sadness": 0.5882,
+        "anger": 0.5934,
+        "fear": 0.7179,
+        "surprise": 0.6284,
+        "neutral": 0.6357
       },
       "val_thresholds": {
-        "joy": 0.4,
-        "sadness": 0.6,
-        "anger": 0.5,
-        "fear": 0.6,
-        "surprise": 0.35,
-        "neutral": 0.25
+        "joy": 0.43,
+        "sadness": 0.63,
+        "anger": 0.37,
+        "fear": 0.61,
+        "surprise": 0.41,
+        "neutral": 0.29
       },
-      "duration_seconds": 733.1
+      "duration_seconds": 965.3
     },
     {
       "epoch": 3,
-      "train_loss": 0.3174,
-      "val_macro_f1": 0.644,
+      "train_loss": 0.256,
+      "val_macro_f1": 0.6543,
       "val_per_class_f1": {
-        "joy": 0.8083,
-        "sadness": 0.5649,
-        "anger": 0.5874,
-        "fear": 0.6087,
-        "surprise": 0.6376,
-        "neutral": 0.6573
+        "joy": 0.8123,
+        "sadness": 0.5512,
+        "anger": 0.5948,
+        "fear": 0.6829,
+        "surprise": 0.6432,
+        "neutral": 0.6417
       },
       "val_thresholds": {
-        "joy": 0.45,
-        "sadness": 0.6,
-        "anger": 0.5,
-        "fear": 0.6,
-        "surprise": 0.6,
+        "joy": 0.43,
+        "sadness": 0.63,
+        "anger": 0.43,
+        "fear": 0.43,
+        "surprise": 0.63,
         "neutral": 0.25
       },
-      "duration_seconds": 731.8
+      "duration_seconds": 968.4
     }
   ],
-  "total_training_time_seconds": 2960.1,
-  "model": "production"
+  "total_training_time_seconds": 2908.0
 }

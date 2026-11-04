@@ -19,7 +19,7 @@ Key achievements delivered in Milestone 2:
 3. **Targeted Iterative Model Improvements:**
    - **Initial Baseline Model:** 2,500 samples, unweighted loss. Severe minority class collapse (**Fear F1: 0.0%**, **Macro F1: 52.0%**).
    - **Intermediate Tuning Baseline:** 5,057 samples, weighted BCE loss + threshold tuning. Fear recovered to **58.8%**, but precision dropped across weak classes (**Macro F1: 61.0%**).
-   - **Final Production Model:** 8,228 unique training samples (100% of all 726 Fear samples, 1,500 each for Sadness, Anger, Surprise), calibrated sequence length (`max_length=64`), damped positive class weights, and validation-tuned thresholds. Achieved **67.64% Macro F1**, **70.16% Micro F1**, **80.9% Joy F1**, and **71.4% Fear F1** on the held-out 500-sample test set.
+   - **Final Production Model:** 12,761 unique training samples (100% of all 726 Fear samples, 2,572 Sadness, 2,765 Anger, 2,721 Surprise, 3,345 Joy, 2,917 Neutral), calibrated sequence length (`max_length=50`), damped positive class weights (capped at 1.50), and validation-tuned thresholds. Achieved **68.14% Macro F1**, **70.38% Micro F1**, **57.60% Exact-Match Accuracy**, **80.0% Joy F1**, and **75.0% Fear F1** on the held-out 500-sample test set.
 4. **Clean Model Directory & Storage Architecture:** Removed over 1 GB of obsolete, duplicate model weights, retaining strictly the single active production model in `backend/models/trained_emotion_model/`.
 5. **Modern Minimalist User Experience:** Clean centered auth card design with vibrant purple/indigo action buttons, soft lavender icon badges, and full-width scaled application layout.
 6. **Automated Verification:** 100% of the comprehensive test suite (**83 of 83 unit and integration tests**) passing cleanly.
@@ -71,54 +71,55 @@ Evaluated on the **exact same held-out test split of 500 samples** (538 multi-la
 
 | Metric | Initial Baseline | Intermediate Tuning | **Production Model** | Net Gain |
 |---|---:|---:|---:|---:|
-| **Macro F1** | 52.0% | 61.0% | **67.64%** | **+6.64%** |
-| **Micro F1** | 65.6% | 66.2% | **70.16%** | **+3.96%** |
-| **Macro Precision** | 54.3% | 51.8% | **62.10%** | **+10.30%** |
-| **Macro Recall** | 53.3% | 77.1% | **75.39%** | Balanced |
-| **Exact-Match Accuracy** | — | — | **55.00%** | Baseline Established |
-| **Hamming Loss** | — | — | **0.1157** | Low Error Rate |
-| **Test BCE Loss** | — | 0.3163 | **0.2958** | **-0.0205** |
+| **Macro F1** | 52.0% | 61.0% | **68.14%** | **+7.14%** |
+| **Micro F1** | 65.6% | 66.2% | **70.38%** | **+4.18%** |
+| **Macro Precision** | 54.3% | 51.8% | **63.56%** | **+11.76%** |
+| **Macro Recall** | 53.3% | 77.1% | **73.98%** | Balanced |
+| **Exact-Match Accuracy** | — | — | **57.60%** | **+2.60%** |
+| **Hamming Loss** | — | — | **0.1117** | **-0.0040** |
+| **Test BCE Loss** | — | 0.3163 | **0.2677** | **-0.0486** |
 
 ### 4.2 Per-Class Precision, Recall, F1, and Support Breakdown
 
 | Emotion Category | Initial Baseline F1 | Intermediate F1 | Production Precision | Production Recall | **Production F1** | Test Support |
 |---|---:|---:|---:|---:|---:|---:|
-| **Joy** | 77.1% | 79.4% | **79.5%** | **82.4%** | **80.9%** | 193 |
-| **Sadness** | 54.2% | 48.4% | **53.8%** | **65.6%** | **59.2%** | 32 |
-| **Anger** | 52.1% | 59.2% | **71.1%** | **67.8%** | **69.4%** | 87 |
-| **Fear** | 0.0% | 58.8% | **58.8%** | **90.9%** | **71.4%** | 11 |
-| **Surprise** | 62.4% | 54.1% | **52.9%** | **70.6%** | **60.5%** | 51 |
-| **Neutral** | 66.5% | 66.0% | **56.4%** | **75.0%** | **64.4%** | 164 |
+| **Joy** | 77.1% | 79.4% | **80.2%** | **79.8%** | **80.0%** | 193 |
+| **Sadness** | 54.2% | 48.4% | **50.0%** | **65.6%** | **56.8%** | 32 |
+| **Anger** | 52.1% | 59.2% | **63.9%** | **71.3%** | **67.4%** | 87 |
+| **Fear** | 0.0% | 58.8% | **69.2%** | **81.8%** | **75.0%** | 11 |
+| **Surprise** | 62.4% | 54.1% | **54.2%** | **76.5%** | **63.4%** | 51 |
+| **Neutral** | 66.5% | 66.0% | **63.8%** | **68.9%** | **66.3%** | 164 |
 
 ### 4.3 Validation-Selected Decision Thresholds
-Decision boundaries were calibrated using grid search ($t \in [0.20, 0.65]$) strictly on 800 held-out validation samples:
-- **Joy:** $0.45$ (Validation F1: $80.06\%$)
-- **Sadness:** $0.55$ (Validation F1: $58.33\%$)
-- **Anger:** $0.50$ (Validation F1: $57.39\%$)
-- **Fear:** $0.60$ (Validation F1: $70.00\%$)
-- **Surprise:** $0.55$ (Validation F1: $58.12\%$)
-- **Neutral:** $0.30$ (Validation F1: $64.43\%$)
+Decision boundaries were calibrated using grid search ($t \in [0.25, 0.67]$, step 0.02) strictly on 800 held-out validation samples:
+- **Joy:** $0.37$ (Validation F1: $80.84\%$)
+- **Sadness:** $0.59$ (Validation F1: $57.14\%$)
+- **Anger:** $0.49$ (Validation F1: $59.92\%$)
+- **Fear:** $0.65$ (Validation F1: $77.78\%$)
+- **Surprise:** $0.35$ (Validation F1: $61.16\%$)
+- **Neutral:** $0.33$ (Validation F1: $63.97\%$)
 
 ### 4.4 Error Analysis & Top Confusion Pairs
 Analysis of prediction discrepancies on the held-out test split revealed the following primary confusion pairs:
-1. `joy -> neutral`: 48 occurrences (mild positive sentiment expressing factual appreciation without emotional markers).
-2. `anger -> neutral`: 35 occurrences (dry, passive workplace complaints labeled as neutral by the annotators).
-3. `neutral -> joy`: 29 occurrences (pleasant or polite professional greetings misclassified as joy).
-4. `neutral -> surprise`: 21 occurrences (question marks or realization comments misclassified as surprise).
-5. `neutral -> anger`: 16 occurrences (firm or critical feedback expressions overlapping with annoyance).
-6. `surprise -> neutral`: 14 occurrences (matter-of-fact realization comments).
+1. `joy -> neutral`: 35 occurrences (mild positive sentiment expressing factual appreciation without emotional markers).
+2. `neutral -> joy`: 27 occurrences (pleasant or polite professional greetings misclassified as joy).
+3. `anger -> neutral`: 25 occurrences (dry, passive workplace complaints labeled as neutral by the annotators).
+4. `neutral -> surprise`: 24 occurrences (question marks or realization comments misclassified as surprise).
+5. `neutral -> anger`: 21 occurrences (firm or critical feedback expressions overlapping with annoyance).
+6. `joy -> surprise`: 15 occurrences (pleasantly surprised statements).
+7. `neutral -> sadness`: 12 occurrences (subtle downbeat reflections).
 
 ### 4.5 Training Configuration & Reproducibility
 - **Base Architecture:** `DistilBertForSequenceClassification` (`distilbert-base-uncased`, 6 outputs)
-- **Training Subset:** 8,228 unique reflections from GoEmotions train split (726 Fear, 1,606 Sadness, 1,726 Anger, 1,712 Surprise, 2,182 Joy, 1,871 Neutral)
+- **Training Subset:** 12,761 unique reflections from GoEmotions train split (726 Fear, 2,572 Sadness, 2,765 Anger, 2,721 Surprise, 3,345 Joy, 2,917 Neutral)
 - **Validation Subset:** 800 held-out validation reflections
 - **Test Subset:** 500 held-out test reflections
-- **Sequence Length:** `max_length = 64` (99th percentile of GoEmotions token length is 37 tokens; zero text truncation)
+- **Sequence Length:** `max_length = 50` (99.8th percentile token coverage; zero truncation on >99.8% of comments)
 - **Optimizer:** AdamW, learning rate = `3e-5`, weight decay = `0.01`
 - **Scheduler:** Linear warmup over 10% of total training steps
 - **Batch Size:** 32
-- **Completed Epochs:** 3 (Best epoch: Epoch 1, Val Macro F1: `64.72%`)
-- **Total Training Duration:** 2,960.1 seconds (49.34 minutes on CPU)
+- **Completed Epochs:** 3 (Best epoch: Epoch 1, Val Macro F1: `66.80%`)
+- **Total Training Duration:** 2,908.0 seconds (48.47 minutes on 12 CPU threads)
 - **Random Seed:** `SEED = 42` (recorded and fixed across all sampling, model init, and shuffling)
 - **Exact Reproduction Command:**
   ```bash
