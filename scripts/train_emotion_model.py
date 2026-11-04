@@ -1,14 +1,13 @@
 """
 train_emotion_model.py – DistilBERT Fine-Tuning, Threshold Calibration, and Benchmark Evaluation for MoodMentor.
 
-Controlled Multi-Label Emotion Classification Pipeline:
-- Base model: distilbert-base-uncased
-- Canonical 6-class taxonomy: [joy, sadness, anger, fear, surprise, neutral]
-- Local Arrow cache loading (zero network dependencies)
-- Damped positive class weighting to balance precision and recall
-- Per-class threshold tuning strictly on validation split
-- Untouched held-out 500-sample test evaluation
-- Target model directory: backend/models/trained_emotion_model/
+Experiment: Multi-Label Focal Loss Fine-Tuning & Minority Oversampling
+- Model base: backend/models/trained_emotion_model (warm-started checkpoint)
+- Focal Loss (gamma=1.5) to directly penalize borderline ambiguity between Sadness/Surprise and Neutral
+- 100% of all train Sadness (3,263) and 2x oversampled Fear (1,452)
+- Learning rate = 1.5e-5 with AdamW and linear warmup
+- Decision thresholds calibrated strictly on validation split
+- Untouched held-out 500-sample test benchmark
 """
 
 import os
@@ -21,6 +20,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 from sklearn.metrics import (
     f1_score,
@@ -55,6 +55,25 @@ SEED = 42
 random.seed(SEED)
 np.random.seed(SEED)
 torch.manual_seed(SEED)
+
+
+class MultiLabelFocalLoss(nn.Module):
+    """Multi-label Focal Loss to focus gradients on hard/borderline emotion examples."""
+
+    def __init__(self, gamma=1.5, pos_weight=None):
+        super().__init__()
+        self.gamma = gamma
+        self.pos_weight = pos_weight
+
+    def forward(self, logits, targets):
+        bce = F.binary_cross_entropy_with_logits(
+            logits, targets, reduction="none", pos_weight=self.pos_weight
+        )
+        probs = torch.sigmoid(logits)
+        p_t = probs * targets + (1.0 - probs) * (1.0 - targets)
+        focal_factor = (1.0 - p_t) ** self.gamma
+        loss = focal_factor * bce
+        return loss.mean()
 
 
 class PretokenizedEmotionDataset(Dataset):
@@ -114,67 +133,66 @@ def load_goemotions_direct():
     return splits
 
 
-def select_balanced_training_subset(train_texts, train_labels, seed=SEED,
-                                    fear_cap=None, sadness_cap=2500, anger_cap=2500,
-                                    surprise_cap=2500, joy_cap=2500, neutral_cap=2500):
+def select_focal_training_subset(train_texts, train_labels, seed=SEED):
     """
-    Select an expanded, high-representation training subset:
-    - 100% of all fear samples (726 samples)
-    - 2,500 samples for sadness, anger, surprise
-    - 2,500 samples for joy, neutral
-    Total unique samples: ~10,500.
+    Select an expanded, focused training subset:
+    - 100% of fear samples (726 samples) with 2x oversampling (1,452 samples)
+    - 100% of all sadness samples (3,263 samples)
+    - 3,500 samples for anger, surprise, joy, neutral
+    Total unique samples: ~14,500.
     """
     labels_arr = np.array(train_labels)
     n = len(train_texts)
-    selected = set()
+    selected_indices = []
     rng = random.Random(seed)
 
-    # 1. Fear (rare class: take 100%)
+    # 1. Fear (oversample rare class 2x)
     fear_idx = EMOTION_TO_ID["fear"]
     fear_indices = [i for i in range(n) if labels_arr[i, fear_idx] == 1.0]
-    selected.update(fear_indices)
-    print(f"  -> Selected all {len(fear_indices)} fear samples.")
+    selected_indices.extend(fear_indices)
+    selected_indices.extend(fear_indices)  # 2x oversampling
+    print(f"  -> Selected all {len(fear_indices)} fear samples (2x oversampled to {len(fear_indices)*2}).")
 
-    # 2. Add weak and balanced classes
-    caps = [
-        ("sadness", sadness_cap),
-        ("anger", anger_cap),
-        ("surprise", surprise_cap),
-        ("joy", joy_cap),
-        ("neutral", neutral_cap),
-    ]
-    for emo, cap in caps:
+    # 2. All sadness (100% representation)
+    sadness_idx = EMOTION_TO_ID["sadness"]
+    sadness_indices = [i for i in range(n) if labels_arr[i, sadness_idx] == 1.0]
+    selected_indices.extend(sadness_indices)
+    print(f"  -> Selected all {len(sadness_indices)} sadness samples.")
+
+    # 3. Add medium/large classes
+    for emo, cap in [
+        ("anger", 3500),
+        ("surprise", 3500),
+        ("joy", 3500),
+        ("neutral", 3500),
+    ]:
         idx = EMOTION_TO_ID[emo]
         pool = [i for i in range(n) if labels_arr[i, idx] == 1.0]
         rng.shuffle(pool)
-        selected.update(pool[:cap])
+        selected_indices.extend(pool[:cap])
         print(f"  -> Selected {min(len(pool), cap)} samples for {emo} (pool size: {len(pool)}).")
 
-    all_idx = sorted(list(selected))
-    rng.shuffle(all_idx)
+    rng.shuffle(selected_indices)
 
-    sub_texts = [train_texts[i] for i in all_idx]
-    sub_labels = [train_labels[i] for i in all_idx]
-    print(f"Total unique samples in training subset: {len(sub_texts)}")
+    sub_texts = [train_texts[i] for i in selected_indices]
+    sub_labels = [train_labels[i] for i in selected_indices]
+    print(f"Total samples in training set (including oversampled fear): {len(sub_texts)}")
     return sub_texts, sub_labels
 
 
-def compute_damped_class_weights(labels_list, max_weight=1.5):
-    """
-    Compute damped positive weights to balance recall without collapsing precision.
-    pos_weight = clip(sqrt(N_neg / N_pos) * 0.65, min=1.0, max=max_weight)
-    """
+def compute_damped_class_weights(labels_list, max_weight=1.4):
+    """Compute damped positive weights to balance recall without collapsing precision."""
     labels_arr = np.array(labels_list)
     n = len(labels_arr)
     pos = labels_arr.sum(axis=0)
     weights = []
 
-    print("\nClass Distribution & Damped Positive Weights in Training Subset:")
+    print("\nClass Distribution & Damped Positive Weights in Training Set:")
     for i, label in enumerate(EMOTION_LABELS):
         p_count = float(pos[i])
         n_count = float(n - p_count)
         ratio = n_count / max(1.0, p_count)
-        w = float(np.clip(np.sqrt(ratio) * 0.65, 1.0, max_weight))
+        w = float(np.clip(np.sqrt(ratio) * 0.60, 1.0, max_weight))
         weights.append(w)
         pct = (p_count / n) * 100
         print(f"  {label:<10}: {int(p_count):>5} / {n} ({pct:5.2f}%) | PosWeight = {w:.3f}")
@@ -183,10 +201,7 @@ def compute_damped_class_weights(labels_list, max_weight=1.5):
 
 
 def tune_thresholds_on_validation(model, val_loader, device):
-    """
-    Fine-grained threshold grid search on validation data only.
-    Grid search t in [0.25, 0.65] with step 0.02.
-    """
+    """Fine-grained threshold grid search on validation data only."""
     model.eval()
     all_probs = []
     all_targets = []
@@ -204,7 +219,7 @@ def tune_thresholds_on_validation(model, val_loader, device):
     all_probs = np.vstack(all_probs)
     all_targets = np.vstack(all_targets)
 
-    candidate_thresholds = np.arange(0.25, 0.67, 0.02)
+    candidate_thresholds = np.arange(0.20, 0.70, 0.02)
     best_thresholds = {}
     best_val_f1s = {}
 
@@ -259,7 +274,6 @@ def evaluate_on_test(model, test_loader, device, thresholds=None):
         t = thresholds.get(label, 0.40) if thresholds else 0.40
         preds[:, i] = (all_probs[:, i] >= t).astype(float)
 
-    # Ensure at least top-1 emotion if all zeros
     for row_idx in range(len(preds)):
         if preds[row_idx].sum() == 0:
             top_class = int(np.argmax(all_probs[row_idx]))
@@ -325,12 +339,11 @@ def perform_error_analysis(targets, preds, probs, texts):
     return analysis
 
 
-def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.01,
-                   max_pos_weight=1.5, sadness_cap=2500, anger_cap=2500, surprise_cap=2500,
-                   output_checkpoint_dir=OUTPUT_DIR):
+def run_experiment(lr=1.5e-5, epochs=2, batch_size=32, max_len=50, weight_decay=0.02,
+                   gamma=1.5, max_pos_weight=1.4, output_checkpoint_dir=OUTPUT_DIR):
     print("=" * 80)
-    print("MOODMENTOR MODEL IMPROVEMENT: CONTROLLED DISTILBERT EXPERIMENT")
-    print(f"Hyperparameters: epochs={epochs}, lr={lr}, batch_size={batch_size}, max_len={max_len}, weight_decay={weight_decay}, max_pos_weight={max_pos_weight}")
+    print("MOODMENTOR MODEL IMPROVEMENT: FOCAL LOSS FINE-TUNING EXPERIMENT")
+    print(f"Hyperparameters: epochs={epochs}, lr={lr}, batch_size={batch_size}, max_len={max_len}, weight_decay={weight_decay}, gamma={gamma}")
     print("=" * 80)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -343,10 +356,7 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.
     test_texts, test_labels = splits["test"]
 
     # 2. Select Subsets
-    sub_train_texts, sub_train_labels = select_balanced_training_subset(
-        train_texts, train_labels, seed=SEED,
-        sadness_cap=sadness_cap, anger_cap=anger_cap, surprise_cap=surprise_cap,
-    )
+    sub_train_texts, sub_train_labels = select_focal_training_subset(train_texts, train_labels, seed=SEED)
 
     # Fixed 800 val samples
     rng_val = random.Random(SEED)
@@ -364,12 +374,13 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.
 
     print(f"\nDataset Partitions: Train={len(sub_train_texts)}, Val={len(sub_val_texts)}, Test={len(sub_test_texts)}")
 
-    # 3. Class weights
+    # 3. Class weights & Focal loss
     pos_weights = compute_damped_class_weights(sub_train_labels, max_weight=max_pos_weight)
+    loss_fn = MultiLabelFocalLoss(gamma=gamma, pos_weight=pos_weights.to(device))
 
     # 4. Tokenization
-    print(f"\nInitializing tokenizer ({BASE_MODEL_NAME}, local_files_only=True)...")
-    tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL_NAME, local_files_only=True)
+    print(f"\nInitializing tokenizer ({OUTPUT_DIR}, local_files_only=True)...")
+    tokenizer = AutoTokenizer.from_pretrained(str(OUTPUT_DIR), local_files_only=True)
 
     print(f"Pre-tokenizing datasets in memory (max_len={max_len})...")
     t0 = time.time()
@@ -386,19 +397,17 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.
     val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
     test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
 
-    # 5. Initialize Model
-    print(f"Initializing DistilBertForSequenceClassification ({len(EMOTION_LABELS)} outputs)...")
+    # 5. Initialize Model from current trained checkpoint
+    print(f"Loading warm model from {OUTPUT_DIR}...")
     model = AutoModelForSequenceClassification.from_pretrained(
-        BASE_MODEL_NAME,
+        str(OUTPUT_DIR),
         num_labels=len(EMOTION_LABELS),
         problem_type="multi_label_classification",
         local_files_only=True,
     )
     model.to(device)
 
-    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weights.to(device))
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
-
     total_steps = len(train_loader) * epochs
     warmup_steps = int(total_steps * 0.10)
     scheduler = get_linear_schedule_with_warmup(optimizer, num_warmup_steps=warmup_steps, num_training_steps=total_steps)
@@ -409,7 +418,7 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.
     t_start = time.time()
     training_history = []
 
-    print(f"\nStarting Training Loop: {epochs} epochs, {len(train_loader)} steps per epoch, total {total_steps} steps...")
+    print(f"\nStarting Focal Training Loop: {epochs} epochs, {len(train_loader)} steps per epoch, total {total_steps} steps...")
 
     for epoch in range(1, epochs + 1):
         ep_t0 = time.time()
@@ -432,7 +441,7 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.
             train_loss += loss.item()
             if step % 50 == 0 or step == len(train_loader):
                 elapsed = time.time() - ep_t0
-                print(f"  [Epoch {epoch}/{epochs} | Step {step}/{len(train_loader)}] Loss: {loss.item():.4f} (Avg: {train_loss / step:.4f}) in {elapsed:.1f}s", flush=True)
+                print(f"  [Epoch {epoch}/{epochs} | Step {step}/{len(train_loader)}] Focal Loss: {loss.item():.4f} (Avg: {train_loss / step:.4f}) in {elapsed:.1f}s", flush=True)
 
         avg_train_loss = train_loss / len(train_loader)
 
@@ -442,7 +451,7 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.
         val_macro_f1 = float(np.mean(list(val_f1s.values())))
         ep_duration = time.time() - ep_t0
 
-        print(f"Epoch {epoch} Summary: Train Loss = {avg_train_loss:.4f} | Val Macro F1 = {val_macro_f1 * 100:.2f}% | Duration = {ep_duration:.1f}s", flush=True)
+        print(f"Epoch {epoch} Summary: Train Focal Loss = {avg_train_loss:.4f} | Val Macro F1 = {val_macro_f1 * 100:.2f}% | Duration = {ep_duration:.1f}s", flush=True)
 
         training_history.append({
             "epoch": epoch,
@@ -539,7 +548,8 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.
         "base_model": BASE_MODEL_NAME,
         "canonical_emotions": EMOTION_LABELS,
         "num_labels": len(EMOTION_LABELS),
-        "loss_function": "BCEWithLogitsLoss_weighted",
+        "loss_function": "MultiLabelFocalLoss",
+        "gamma": gamma,
         "pos_weights": {label: round(float(pos_weights[i]), 3) for i, label in enumerate(EMOTION_LABELS)},
         "optimal_thresholds": optimal_t,
         "optimizer": "AdamW",
@@ -563,4 +573,4 @@ def run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.
 
 
 if __name__ == "__main__":
-    run_experiment(lr=3e-5, epochs=3, batch_size=32, max_len=50, weight_decay=0.01, max_pos_weight=1.5)
+    run_experiment(lr=1.5e-5, epochs=2, batch_size=32, max_len=50, weight_decay=0.02, gamma=1.5)

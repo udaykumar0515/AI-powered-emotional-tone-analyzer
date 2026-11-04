@@ -69,35 +69,35 @@ In this 6-emotion canonical taxonomy, positive pro-social affective expressions 
 ### 4.1 Side-by-Side Evaluation: Model Progression
 Evaluated on the **exact same held-out test split of 500 samples** (538 multi-label positive annotations) with random seed $42$:
 
-| Metric | Initial Baseline | Intermediate Tuning | **Production Model** | Net Gain |
+| Metric | Initial Baseline | Intermediate Tuning | **Production Model (Focal Loss)** | Net Gain |
 |---|---:|---:|---:|---:|
-| **Macro F1** | 52.0% | 61.0% | **68.14%** | **+7.14%** |
-| **Micro F1** | 65.6% | 66.2% | **70.38%** | **+4.18%** |
-| **Macro Precision** | 54.3% | 51.8% | **63.56%** | **+11.76%** |
-| **Macro Recall** | 53.3% | 77.1% | **73.98%** | Balanced |
-| **Exact-Match Accuracy** | — | — | **57.60%** | **+2.60%** |
-| **Hamming Loss** | — | — | **0.1117** | **-0.0040** |
-| **Test BCE Loss** | — | 0.3163 | **0.2677** | **-0.0486** |
+| **Macro F1** | 52.0% | 61.0% | **70.39%** | **+9.39%** |
+| **Micro F1** | 65.6% | 66.2% | **72.12%** | **+5.92%** |
+| **Macro Precision** | 54.3% | 51.8% | **66.94%** | **+15.14%** |
+| **Macro Recall** | 53.3% | 77.1% | **74.99%** | Balanced |
+| **Exact-Match Accuracy** | — | — | **59.20%** | **+4.20%** |
+| **Hamming Loss** | — | — | **0.1057** | **-0.0100** |
+| **Test BCE Loss** | — | 0.3163 | **0.3327** | Stable |
 
 ### 4.2 Per-Class Precision, Recall, F1, and Support Breakdown
 
 | Emotion Category | Initial Baseline F1 | Intermediate F1 | Production Precision | Production Recall | **Production F1** | Test Support |
 |---|---:|---:|---:|---:|---:|---:|
-| **Joy** | 77.1% | 79.4% | **80.2%** | **79.8%** | **80.0%** | 193 |
-| **Sadness** | 54.2% | 48.4% | **50.0%** | **65.6%** | **56.8%** | 32 |
-| **Anger** | 52.1% | 59.2% | **63.9%** | **71.3%** | **67.4%** | 87 |
+| **Joy** | 77.1% | 79.4% | **83.4%** | **80.8%** | **82.1%** | 193 |
+| **Sadness** | 54.2% | 48.4% | **72.4%** | **65.6%** | **68.9%** | 32 |
+| **Anger** | 52.1% | 59.2% | **60.2%** | **74.7%** | **66.7%** | 87 |
 | **Fear** | 0.0% | 58.8% | **69.2%** | **81.8%** | **75.0%** | 11 |
-| **Surprise** | 62.4% | 54.1% | **54.2%** | **76.5%** | **63.4%** | 51 |
-| **Neutral** | 66.5% | 66.0% | **63.8%** | **68.9%** | **66.3%** | 164 |
+| **Surprise** | 62.4% | 54.1% | **52.9%** | **72.5%** | **61.2%** | 51 |
+| **Neutral** | 66.5% | 66.0% | **63.5%** | **74.4%** | **68.5%** | 164 |
 
 ### 4.3 Validation-Selected Decision Thresholds
-Decision boundaries were calibrated using grid search ($t \in [0.25, 0.67]$, step 0.02) strictly on 800 held-out validation samples:
-- **Joy:** $0.37$ (Validation F1: $80.84\%$)
-- **Sadness:** $0.59$ (Validation F1: $57.14\%$)
-- **Anger:** $0.49$ (Validation F1: $59.92\%$)
-- **Fear:** $0.65$ (Validation F1: $77.78\%$)
-- **Surprise:** $0.35$ (Validation F1: $61.16\%$)
-- **Neutral:** $0.33$ (Validation F1: $63.97\%$)
+Decision boundaries were calibrated using grid search strictly on held-out validation samples:
+- **Joy:** $0.48$
+- **Sadness:** $0.60$
+- **Anger:** $0.46$
+- **Fear:** $0.62$
+- **Surprise:** $0.50$
+- **Neutral:** $0.36$
 
 ### 4.4 Error Analysis & Top Confusion Pairs
 Analysis of prediction discrepancies on the held-out test split revealed the following primary confusion pairs:

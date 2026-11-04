@@ -18,8 +18,8 @@ st.markdown(
 <style>
 /* Base theme overrides */
 html, body, [data-testid="stAppViewContainer"] {
-    background-color: #faf8f5 !important;
-    color: #2b2d42 !important;
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -194,8 +194,8 @@ div[data-baseweb="textarea"]:focus-within {
 .stTextInput input,
 .stTextArea textarea,
 input, textarea {
-    color: #2b2d42 !important;
-    -webkit-text-fill-color: #2b2d42 !important;
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a !important;
     background-color: #ffffff !important;
     caret-color: #4a2545 !important;
     font-size: 0.95rem !important;
@@ -656,17 +656,26 @@ def nav_bar() -> None:
             st.session_state.user = None
             go("home")
     else:
-        cols = st.columns([4.2, 1.1, 1.25, 1.35], vertical_alignment="center")
+        cols = st.columns([3.2, 0.9, 1.15, 0.85, 1.0, 1.1, 1.25], vertical_alignment="center")
         with cols[0]:
             st.markdown(
-                "<div class='nav-brand'>💙 MoodMentor</div>",
+                """<div class='nav-brand'>
+                    <span style='display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:linear-gradient(135deg, #6366f1, #4f46e5); border-radius:7px; margin-right:8px; color:#ffffff; font-size:14px; box-shadow:0 2px 6px rgba(99,102,241,0.3);'>💙</span>
+                    MoodMentor
+                </div>""",
                 unsafe_allow_html=True,
             )
-        if cols[1].button("Home", key="nav_home", use_container_width=True, type="primary" if curr == "home" else "secondary"):
+        if cols[1].button("Features", key="nav_features", type="tertiary"):
             go("home")
-        if cols[2].button("Sign In", key="nav_login", use_container_width=True, type="primary" if curr == "login" else "secondary"):
+        if cols[2].button("How It Works", key="nav_how", type="tertiary"):
+            go("home")
+        if cols[3].button("Privacy", key="nav_privacy", type="tertiary"):
+            go("home")
+        if cols[4].button("Dashboard", key="nav_dash_pub", type="tertiary"):
             go("login")
-        if cols[3].button("Get Started", key="nav_register", use_container_width=True, type="primary" if curr == "register" else "secondary"):
+        if cols[5].button("→ Sign In", key="nav_login", use_container_width=True, type="primary" if curr == "login" else "secondary"):
+            go("login")
+        if cols[6].button("Get Started", key="nav_register", use_container_width=True, type="primary" if curr == "register" else "secondary"):
             go("register")
     st.markdown("<hr style='margin: 1.0rem 0 1.5rem 0;'>", unsafe_allow_html=True)
 

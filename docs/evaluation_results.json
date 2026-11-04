@@ -48,10 +48,10 @@
     "model_accuracy": 0.7143
   },
   "isear_metrics": {
-    "accuracy": 0.5,
+    "accuracy": 0.75,
     "macro_precision": 0.9,
-    "macro_recall": 0.6,
-    "macro_f1": 0.5333,
+    "macro_recall": 0.8,
+    "macro_f1": 0.7333,
     "per_class": {
       "joy": {
         "precision": 1.0,
@@ -73,8 +73,8 @@
       },
       "fear": {
         "precision": 1.0,
-        "recall": 0.0,
-        "f1_score": 0.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
         "support": 1
       },
       "surprise": {

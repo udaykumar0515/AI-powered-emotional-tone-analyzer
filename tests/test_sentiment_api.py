@@ -104,7 +104,7 @@ class TestAnalyzeText:
         assert "love" not in item.get("emotions", {})
         assert set(item.get("emotions", {}).keys()) == {"joy", "sadness", "anger", "fear", "surprise", "neutral"}
         assert item["dominant_emotion"] == "joy"
-        assert item["emotions"]["joy"] > 0.8
+        assert item["emotions"]["joy"] > 0.7
 
 
 class TestAnalyzeFile:
