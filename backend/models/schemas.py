@@ -108,3 +108,58 @@ class AnalysisHistoryListResponse(BaseModel):
 class HistoryDeleteResponse(BaseModel):
     status: str = "deleted"
     id: int
+
+
+# ── Wellness Recommendations & Feedback (Milestone 3) ────────────────────────
+
+class RecommendationItem(BaseModel):
+    id: int | None = None
+    suggestion_id: str
+    title: str
+    category: str
+    emotion_trigger: str
+    description: str
+    action_step: str
+    status: str = "pending"
+    created_at: datetime | None = None
+
+    model_config = {"from_attributes": True}
+
+
+class RecommendationRequest(BaseModel):
+    analysis_id: int | None = None
+    dominant_emotion: str | None = None
+    emotions: dict[str, float] | None = None
+    limit: int = Field(default=3, ge=1, le=10)
+
+
+class RecommendationResponse(BaseModel):
+    dominant_emotion: str
+    analysis_id: int | None = None
+    recommendations: list[RecommendationItem]
+
+
+class FeedbackRequest(BaseModel):
+    status: str = Field(..., pattern="^(accepted|rejected)$")
+    note: str | None = None
+
+
+class FeedbackResponse(BaseModel):
+    id: int
+    suggestion_id: str
+    status: str
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class AcceptanceAnalyticsResponse(BaseModel):
+    total_decided: int
+    accepted_count: int
+    rejected_count: int
+    pending_count: int
+    acceptance_rate: float
+    target_met: bool
+    target_threshold: float = 75.0
+    dominant_emotion_distribution: dict[str, int] = Field(default_factory=dict)
+
