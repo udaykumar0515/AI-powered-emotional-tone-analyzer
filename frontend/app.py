@@ -7,7 +7,7 @@ import streamlit as st
 
 st.set_page_config(
     page_title="MoodMentor – AI Wellness Platform",
-    page_icon="🌿",
+    page_icon="💬",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -18,8 +18,8 @@ st.markdown(
 <style>
 /* Base theme overrides */
 html, body, [data-testid="stAppViewContainer"] {
-    background-color: #f8fafc !important;
-    color: #0f172a !important;
+    background-color: #faf8f5 !important;
+    color: #2b2d42 !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -48,147 +48,230 @@ h1, h2, h3, h4, h5, h6 {
     color: #2b2d42;
 }
 
+/* ── Column & Layout Resets ─────────────────────────────────────────────── */
+[data-testid="stColumn"],
+[data-testid="stColumn"] > div,
+[data-testid="stColumn"] [data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stColumn"] [data-testid="stVerticalBlock"] {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+}
+
 /* Nav Brand */
 .nav-brand {
-    font-size: 1.45rem;
-    font-weight: 800;
-    color: #4a2545 !important;
-    letter-spacing: -0.025em;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0f172a !important;
+    letter-spacing: -0.02em;
     display: flex;
     align-items: center;
-    height: 42px;
+    height: 40px;
     margin: 0;
     padding: 0;
-    line-height: 42px;
+    line-height: 40px;
     white-space: nowrap;
 }
 
-/* ── ALL BUTTONS & BOXES (Text color & alignment fix) ───────────────────────── */
-div[data-testid="stButton"] button:not([kind="tertiary"]),
-.stButton > button:not([kind="tertiary"]),
+/* Nav text links: Features, How It Works, Privacy, Dashboard */
+div.st-key-nav_features button,
+div.st-key-nav_how button,
+div.st-key-nav_privacy button,
+div.st-key-nav_dash_pub button {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #475569 !important;
+    font-size: 0.90rem !important;
+    font-weight: 500 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 0.5rem !important;
+    width: 100% !important;
+    white-space: nowrap !important;
+    border-radius: 6px !important;
+}
+
+div.st-key-nav_features button:hover,
+div.st-key-nav_how button:hover,
+div.st-key-nav_privacy button:hover,
+div.st-key-nav_dash_pub button:hover {
+    color: #0f172a !important;
+    background: #f1f5f9 !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+div.st-key-nav_features button *,
+div.st-key-nav_how button *,
+div.st-key-nav_privacy button *,
+div.st-key-nav_dash_pub button * {
+    color: inherit !important;
+    -webkit-text-fill-color: inherit !important;
+    font-size: 0.90rem !important;
+    font-weight: 500 !important;
+    white-space: nowrap !important;
+}
+
+/* Nav Sign In button: signature warm brown/plum #4a2545 */
+div.st-key-nav_login button {
+    background: #4a2545 !important;
+    border: 1.5px solid #4a2545 !important;
+    border-radius: 8px !important;
+    color: #ffffff !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    box-shadow: 0 1px 3px rgba(74, 37, 69, 0.2) !important;
+    white-space: nowrap !important;
+    width: 100% !important;
+    transition: all 0.15s ease-in-out !important;
+}
+
+div.st-key-nav_login button:hover {
+    background: #63325c !important;
+    border-color: #63325c !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 10px rgba(74, 37, 69, 0.3) !important;
+}
+
+div.st-key-nav_login button * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+}
+
+/* Nav Get Started button: signature warm brown/plum #4a2545 */
+div.st-key-nav_register button {
+    background: #4a2545 !important;
+    border: 1.5px solid #4a2545 !important;
+    border-radius: 8px !important;
+    color: #ffffff !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    box-shadow: 0 2px 8px rgba(74, 37, 69, 0.25) !important;
+    white-space: nowrap !important;
+    width: 100% !important;
+    transition: all 0.15s ease-in-out !important;
+}
+
+div.st-key-nav_register button:hover {
+    background: #63325c !important;
+    border-color: #63325c !important;
+    box-shadow: 0 4px 14px rgba(74, 37, 69, 0.35) !important;
+    transform: translateY(-1px) !important;
+}
+
+div.st-key-nav_register button * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+}
+
+/* Logged-in nav buttons */
+div.st-key-nav_dash button,
+div.st-key-nav_analysis button,
+div.st-key-nav_history button,
+div.st-key-nav_profile button,
+div.st-key-nav_logout button {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    color: #334155 !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    width: 100% !important;
+}
+
+div.st-key-nav_dash button[kind="primary"],
+div.st-key-nav_analysis button[kind="primary"],
+div.st-key-nav_history button[kind="primary"],
+div.st-key-nav_profile button[kind="primary"] {
+    background: #4a2545 !important;
+    border: 1.5px solid #4a2545 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(74, 37, 69, 0.25) !important;
+}
+
+div.st-key-nav_dash button[kind="primary"] *,
+div.st-key-nav_analysis button[kind="primary"] *,
+div.st-key-nav_history button[kind="primary"] *,
+div.st-key-nav_profile button[kind="primary"] * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Standard Buttons & Form Submit Buttons for other app pages */
+div[data-testid="stButton"] button:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]),
 div[data-testid="stFormSubmitButton"] button {
-    background-color: #4a2545 !important;
+    background: #4a2545 !important;
     color: #ffffff !important;
     border: 1.5px solid #4a2545 !important;
     border-radius: 8px !important;
-    min-height: 42px !important;
-    height: 42px !important;
-    max-height: 42px !important;
-    padding: 0.35rem 0.65rem !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 0.35rem 0.75rem !important;
     font-size: 0.90rem !important;
     font-weight: 600 !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     white-space: nowrap !important;
-    cursor: pointer !important;
-    transition: all 0.15s ease-in-out !important;
-    box-shadow: 0 1px 3px rgba(74, 37, 69, 0.15) !important;
+    box-shadow: 0 2px 6px rgba(74, 37, 69, 0.2) !important;
     width: 100% !important;
+    transition: all 0.15s ease-in-out !important;
 }
 
-/* Force inner elements of standard buttons to pure crisp white text */
-div[data-testid="stButton"] button:not([kind="tertiary"]) *,
-div[data-testid="stButton"] button:not([kind="tertiary"]) p,
-div[data-testid="stButton"] button:not([kind="tertiary"]) span,
-div[data-testid="stButton"] button:not([kind="tertiary"]) div,
-.stButton > button:not([kind="tertiary"]) *,
-.stButton > button:not([kind="tertiary"]) p,
-.stButton > button:not([kind="tertiary"]) span,
-.stButton > button:not([kind="tertiary"]) div,
-div[data-testid="stFormSubmitButton"] button *,
-div[data-testid="stFormSubmitButton"] button p,
-div[data-testid="stFormSubmitButton"] button span,
-div[data-testid="stFormSubmitButton"] button div {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    white-space: nowrap !important;
-    line-height: 1 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    font-weight: 600 !important;
-    font-size: 0.90rem !important;
-}
-
-/* Hover state */
-div[data-testid="stButton"] button:not([kind="tertiary"]):hover,
-.stButton > button:not([kind="tertiary"]):hover,
+div[data-testid="stButton"] button:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]):hover,
 div[data-testid="stFormSubmitButton"] button:hover {
-    background-color: #63325c !important;
+    background: #63325c !important;
     border-color: #63325c !important;
-    box-shadow: 0 3px 8px rgba(74, 37, 69, 0.25) !important;
+    box-shadow: 0 4px 12px rgba(74, 37, 69, 0.3) !important;
 }
 
-div[data-testid="stButton"] button:not([kind="tertiary"]):hover *,
-.stButton > button:not([kind="tertiary"]):hover *,
-div[data-testid="stFormSubmitButton"] button:hover * {
+div[data-testid="stButton"] button:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]) *,
+div[data-testid="stFormSubmitButton"] button * {
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
-}
-
-/* Tertiary Link Buttons (Clean inline link style) */
-div[data-testid="stButton"] button[kind="tertiary"],
-.stButton > button[kind="tertiary"] {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    min-height: auto !important;
-    height: auto !important;
-    max-height: none !important;
-    width: auto !important;
-    color: #4f46e5 !important;
-    font-size: 0.88rem !important;
+    font-size: 0.90rem !important;
     font-weight: 600 !important;
-    cursor: pointer !important;
-}
-
-div[data-testid="stButton"] button[kind="tertiary"] *,
-div[data-testid="stButton"] button[kind="tertiary"] p,
-div[data-testid="stButton"] button[kind="tertiary"] span {
-    color: #4f46e5 !important;
-    -webkit-text-fill-color: #4f46e5 !important;
-    font-size: 0.88rem !important;
-    font-weight: 600 !important;
-}
-
-div[data-testid="stButton"] button[kind="tertiary"]:hover,
-.stButton > button[kind="tertiary"]:hover {
-    background: transparent !important;
-    box-shadow: none !important;
-}
-
-div[data-testid="stButton"] button[kind="tertiary"]:hover *,
-div[data-testid="stButton"] button[kind="tertiary"]:hover p,
-div[data-testid="stButton"] button[kind="tertiary"]:hover span {
-    color: #3730a3 !important;
-    -webkit-text-fill-color: #3730a3 !important;
-    text-decoration: underline !important;
-}
-
-/* Active Nav Button Highlight */
-div[data-testid="stButton"] button[kind="primary"],
-.stButton > button[kind="primary"] {
-    background-color: #3b1738 !important;
-    border: 2px solid #c06c84 !important;
-    box-shadow: 0 0 8px rgba(192, 108, 132, 0.35) !important;
+    white-space: nowrap !important;
 }
 
 /* Inputs & Form Elements */
 div[data-baseweb="input"],
-div[data-baseweb="base-input"],
 div[data-baseweb="textarea"] {
     background-color: #ffffff !important;
     border: 1.5px solid #dcd5e2 !important;
     border-radius: 8px !important;
-    transition: border-color 0.15s ease-in-out;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    overflow: hidden !important;
 }
 
 div[data-baseweb="input"]:focus-within,
-div[data-baseweb="base-input"]:focus-within,
 div[data-baseweb="textarea"]:focus-within {
     border-color: #4a2545 !important;
-    box-shadow: 0 0 0 1px #4a2545 !important;
+    box-shadow: 0 0 0 2px rgba(74, 37, 69, 0.15) !important;
+}
+
+/* Inner base-input wrapper MUST be transparent and borderless to prevent double-border bugs */
+div[data-baseweb="base-input"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
 }
 
 .stTextInput input,
@@ -196,9 +279,25 @@ div[data-baseweb="textarea"]:focus-within {
 input, textarea {
     color: #0f172a !important;
     -webkit-text-fill-color: #0f172a !important;
-    background-color: #ffffff !important;
+    background-color: transparent !important;
     caret-color: #4a2545 !important;
     font-size: 0.95rem !important;
+}
+
+/* Password eye toggle button inside input */
+div[data-baseweb="input"] button,
+div[data-baseweb="input"] [role="button"],
+div[data-baseweb="input"] > div:last-child {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    color: #64748b !important;
+}
+
+div[data-baseweb="input"] button:hover {
+    background: transparent !important;
+    color: #4a2545 !important;
 }
 
 input::placeholder, textarea::placeholder {
@@ -640,7 +739,10 @@ def nav_bar() -> None:
         cols = st.columns([2.0, 1.25, 1.2, 1.15, 1.15, 1.05], vertical_alignment="center")
         with cols[0]:
             st.markdown(
-                "<div class='nav-brand'>💙 MoodMentor</div>",
+                """<div class='nav-brand'>
+                    <span style='display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:#4a2545; border-radius:7px; margin-right:8px; color:#ffffff; font-size:14px; box-shadow:0 2px 6px rgba(74,37,69,0.25);'>💬</span>
+                    Mood<span style='color:#c06c84; font-weight:800;'>Mentor</span>
+                </div>""",
                 unsafe_allow_html=True,
             )
         if cols[1].button("Dashboard", key="nav_dash", use_container_width=True, type="primary" if curr == "dashboard" else "secondary"):
@@ -656,26 +758,26 @@ def nav_bar() -> None:
             st.session_state.user = None
             go("home")
     else:
-        cols = st.columns([3.2, 0.9, 1.15, 0.85, 1.0, 1.1, 1.25], vertical_alignment="center")
+        cols = st.columns([3.0, 1.0, 1.25, 0.95, 1.05, 1.15, 1.25], vertical_alignment="center")
         with cols[0]:
             st.markdown(
                 """<div class='nav-brand'>
-                    <span style='display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:linear-gradient(135deg, #6366f1, #4f46e5); border-radius:7px; margin-right:8px; color:#ffffff; font-size:14px; box-shadow:0 2px 6px rgba(99,102,241,0.3);'>💙</span>
-                    MoodMentor
+                    <span style='display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:#4a2545; border-radius:7px; margin-right:8px; color:#ffffff; font-size:14px; box-shadow:0 2px 6px rgba(74,37,69,0.25);'>💬</span>
+                    Mood<span style='color:#c06c84; font-weight:800;'>Mentor</span>
                 </div>""",
                 unsafe_allow_html=True,
             )
-        if cols[1].button("Features", key="nav_features", type="tertiary"):
+        if cols[1].button("Features", key="nav_features"):
             go("home")
-        if cols[2].button("How It Works", key="nav_how", type="tertiary"):
+        if cols[2].button("How It Works", key="nav_how"):
             go("home")
-        if cols[3].button("Privacy", key="nav_privacy", type="tertiary"):
+        if cols[3].button("Privacy", key="nav_privacy"):
             go("home")
-        if cols[4].button("Dashboard", key="nav_dash_pub", type="tertiary"):
+        if cols[4].button("Dashboard", key="nav_dash_pub"):
             go("login")
-        if cols[5].button("→ Sign In", key="nav_login", use_container_width=True, type="primary" if curr == "login" else "secondary"):
+        if cols[5].button("→ Sign In", key="nav_login"):
             go("login")
-        if cols[6].button("Get Started", key="nav_register", use_container_width=True, type="primary" if curr == "register" else "secondary"):
+        if cols[6].button("Get Started", key="nav_register"):
             go("register")
     st.markdown("<hr style='margin: 1.0rem 0 1.5rem 0;'>", unsafe_allow_html=True)
 

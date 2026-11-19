@@ -20,6 +20,35 @@ def render() -> None:
     if not _require_auth():
         return
 
+    st.markdown(
+        """
+<style>
+div[data-testid="stFormSubmitButton"] button {
+    background: #4a2545 !important;
+    color: #ffffff !important;
+    border: 1.5px solid #4a2545 !important;
+    border-radius: 8px !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    font-weight: 600 !important;
+    width: 100% !important;
+    box-shadow: 0 2px 6px rgba(74, 37, 69, 0.2) !important;
+}
+div[data-testid="stFormSubmitButton"] button:hover {
+    background: #63325c !important;
+    border-color: #63325c !important;
+    box-shadow: 0 4px 12px rgba(74, 37, 69, 0.3) !important;
+}
+div[data-testid="stFormSubmitButton"] button * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-weight: 600 !important;
+}
+</style>
+""",
+        unsafe_allow_html=True,
+    )
+
     # Fetch fresh user profile
     token = st.session_state.token
     resp = api_client.get_profile(token)
@@ -71,7 +100,7 @@ def render() -> None:
         st.markdown("### Account Settings")
         with st.form("profile_form"):
             new_name = st.text_input("Full Name", value=user_name, key="profile_edit_name")
-            submitted = st.form_submit_button("Update Display Name")
+            submitted = st.form_submit_button("Update Display Name", use_container_width=True)
 
         if submitted:
             if not new_name.strip():

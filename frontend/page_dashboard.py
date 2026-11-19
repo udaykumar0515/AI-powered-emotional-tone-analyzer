@@ -154,6 +154,6 @@ def render() -> None:
 
     st.markdown("<hr style='margin: 2rem 0;'>", unsafe_allow_html=True)
     st.caption(
-        "🌿 **MoodMentor Wellness Note:** Emotion classification is an AI-assisted tool designed for self-reflection "
+        "💬 **MoodMentor Wellness Note:** Emotion classification is an AI-assisted tool designed for self-reflection "
         "and general workplace wellness. It does not provide medical diagnoses or psychological assessments."
     )
