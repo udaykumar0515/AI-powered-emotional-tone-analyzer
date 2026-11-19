@@ -14,8 +14,8 @@ from backend.routes import auth, profile, sentiment, history, recommendation
 app = FastAPI(
     title="MoodMentor API",
     description=(
-        "Backend for MoodMentor – AI-Powered Emotional Tone Analyzer.\n\n"
-        "Milestones 1, 2 & 3: User management, baseline VADER, DistilBERT emotion classification, "
+        "Backend for MoodMentor – AI-Powered Emotional Tone Analyzer & Wellness Platform.\n\n"
+        "Features: User management, baseline VADER, DistilBERT emotion classification, "
         "persistent history, and curated wellness recommendations with feedback tracking."
     ),
     version="3.0.0",

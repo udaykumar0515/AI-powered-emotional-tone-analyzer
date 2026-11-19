@@ -90,7 +90,7 @@ def render() -> None:
         """
 <div style="text-align: center; color: #8c8fa1; font-size: 0.85rem; padding-bottom: 2rem;">
     <strong>MoodMentor: AI-Based Employee Wellness Management Platform</strong><br>
-    Infosys Springboard Virtual Internship 7.0 • Milestone 2 Implementation
+    Infosys Springboard Virtual Internship 7.0
 </div>
 """,
         unsafe_allow_html=True,

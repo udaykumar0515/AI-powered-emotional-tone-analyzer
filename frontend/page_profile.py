@@ -156,5 +156,5 @@ div[data-testid="stFormSubmitButton"] button * {
 
     st.markdown("<hr style='margin: 2rem 0;'>", unsafe_allow_html=True)
     st.caption(
-        "MoodMentor Milestone 2 • Developed for Infosys Springboard Virtual Internship 7.0"
+        "MoodMentor • Developed for Infosys Springboard Virtual Internship 7.0"
     )

@@ -105,13 +105,13 @@ def render() -> None:
 """
         )
     with mcol3:
-        rate_color = "#2d6a4f" if target_met else ("#4a2545" if total_decided == 0 else "#c06c84")
+        rate_color = "#2d6a4f" if acceptance_rate >= 50.0 else "#4a2545"
         _render_html(
             f"""
 <div class="stat-card">
-    <div class="stat-title">Suggestion Acceptance</div>
+    <div class="stat-title">Habit Alignment</div>
     <div class="stat-value" style="color: {rate_color};">{acceptance_rate:.1f}%</div>
-    <div style="font-size: 0.75rem; color: #6b7280; margin-top: 2px;">Target: ≥ 75.0%</div>
+    <div style="font-size: 0.75rem; color: #6b7280; margin-top: 2px;">Suggestions you accepted</div>
 </div>
 """
         )
@@ -119,42 +119,14 @@ def render() -> None:
         _render_html(
             f"""
 <div class="stat-card">
-    <div class="stat-title">Decided Actions</div>
+    <div class="stat-title">Practices Tried</div>
     <div class="stat-value">{accepted_count} <span style="font-size: 0.95rem; font-weight: 500; color: #6b7280;">/ {total_decided}</span></div>
     <div style="font-size: 0.75rem; color: #2d6a4f; margin-top: 2px;">{accepted_count} accepted • {rejected_count} passed</div>
 </div>
 """
         )
 
-    st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
-
-    # ── Milestone 3 Target Evaluation Banner ──────────────────────────────────
-    target_badge_html = (
-        '<div style="display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:9999px; background:#eef7ed; border:1px solid #c7e9c0; color:#2d6a4f; font-weight:700; font-size:0.85rem;">🎯 Target Met (≥ 75% Acceptance Rate)</div>'
-        if target_met
-        else f'<div style="display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:9999px; background:#fdf5e6; border:1px solid #fed7aa; color:#b45309; font-weight:700; font-size:0.85rem;">📈 Progressing toward 75% Pilot Target ({acceptance_rate:.1f}% / 75.0%)</div>'
-    )
-
-    bar_color = "#2d6a4f" if target_met else "#c06c84"
-    progress_pct = min(100, int(acceptance_rate))
-
-    _render_html(
-        f"""
-<div style="background: #ffffff; border: 1px solid #eae5ef; border-radius: 12px; padding: 1.25rem 1.4rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(74, 37, 69, 0.03);">
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
-        <h4 style="margin: 0; color: #4a2545; font-size: 1.12rem; font-weight: 700;">Wellness Suggestion Acceptance (Milestone 3 Pilot)</h4>
-        {target_badge_html}
-    </div>
-    <p style="margin: 0 0 12px 0; color: #5a5f73; font-size: 0.92rem; line-height: 1.45;">
-        Tracking user alignment with AI-recommended micro-interventions. A higher acceptance rate indicates 
-        well-calibrated suggestions suited to your emotional reflections.
-    </p>
-    <div style="background: #ede7f1; border-radius: 6px; height: 10px; width: 100%; overflow: hidden;">
-        <div style="background: {bar_color}; width: {progress_pct}%; height: 100%; border-radius: 6px;"></div>
-    </div>
-</div>
-"""
-    )
+    st.markdown("<div style='height: 1.25rem;'></div>", unsafe_allow_html=True)
 
     # ── Emotional Trends & Recent Reflections ─────────────────────────────────
     trend_col, recent_col = st.columns([1, 1.2])
