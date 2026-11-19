@@ -28,6 +28,12 @@ def _require_auth() -> bool:
     return True
 
 
+def _render_html(html: str) -> None:
+    """Render HTML safely without triggering Markdown indented code block parsing."""
+    cleaned = "\n".join(line.strip() for line in html.strip().splitlines())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+
 def _render_emotion_bars(emotions: dict) -> None:
     html_parts = []
     for emo, score in emotions.items():
@@ -39,18 +45,18 @@ def _render_emotion_bars(emotions: dict) -> None:
         pct = max(0, min(100, int(score * 100)))
         html_parts.append(
             f"""
-        <div style="margin-bottom: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 0.88rem;">
-                <span style="font-weight: 600; color: #2b2d42;">{emo.capitalize()}</span>
-                <span style="font-weight: 700; color: {theme['fill']};">{pct}%</span>
-            </div>
-            <div style="background-color: {theme['track']}; border: 1px solid {theme['border']}; border-radius: 6px; height: 10px; width: 100%; overflow: hidden;">
-                <div style="background-color: {theme['fill']}; width: {pct}%; height: 100%; border-radius: 6px; transition: width 0.3s ease;"></div>
-            </div>
-        </div>
-        """
+<div style="margin-bottom: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 0.88rem;">
+        <span style="font-weight: 600; color: #2b2d42;">{emo.capitalize()}</span>
+        <span style="font-weight: 700; color: {theme['fill']};">{pct}%</span>
+    </div>
+    <div style="background-color: {theme['track']}; border: 1px solid {theme['border']}; border-radius: 6px; height: 10px; width: 100%; overflow: hidden;">
+        <div style="background-color: {theme['fill']}; width: {pct}%; height: 100%; border-radius: 6px; transition: width 0.3s ease;"></div>
+    </div>
+</div>
+"""
         )
-    st.markdown("".join(html_parts), unsafe_allow_html=True)
+    _render_html("".join(html_parts))
 
 
 def _render_baseline_card(
@@ -89,7 +95,7 @@ def _render_baseline_card(
         </div>
     </div>
     """
-    st.markdown(html, unsafe_allow_html=True)
+    _render_html(html)
 
 
 def _render_results(data: dict) -> None:
@@ -128,7 +134,7 @@ def _render_results(data: dict) -> None:
             st.markdown(f"#### Reflection #{idx}")
 
             if crisis:
-                st.markdown(
+                _render_html(
                     """
 <div class="crisis-card">
     <div style="font-size: 1.1rem; font-weight: 700; color: #7f1d1d; margin-bottom: 6px;">
@@ -140,11 +146,10 @@ def _render_results(data: dict) -> None:
         Reach out to a trusted counselor, employee wellness contact, or crisis support lifeline (988 in the US/Canada, or local emergency services).
     </div>
 </div>
-""",
-                    unsafe_allow_html=True,
+"""
                 )
 
-            st.markdown(
+            _render_html(
                 f"""
 <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 8px;">
     <span style="font-size: 0.88rem; color: #6b7280; font-weight: 600;">Dominant Tone:</span>
@@ -152,17 +157,15 @@ def _render_results(data: dict) -> None:
     <span style="font-size: 0.88rem; color: #6b7280; font-weight: 600; margin-left: 12px;">Baseline Polarity:</span>
     <span class="sentiment-pill sentiment-{label.lower()}">{label}</span>
 </div>
-""",
-                unsafe_allow_html=True,
+"""
             )
 
-            st.markdown(
+            _render_html(
                 f"""
 <div class="quote-card">
     "{r['original_text'][:500] + ('…' if len(r['original_text']) > 500 else '')}"
 </div>
-""",
-                unsafe_allow_html=True,
+"""
             )
 
             col_emotion, col_baseline = st.columns([1.2, 0.8])
@@ -185,10 +188,9 @@ def _render_results(data: dict) -> None:
                 )
 
             if history_id:
-                st.markdown(
-                    f"<div style='font-size: 0.82rem; color: #4a2545; margin-top: 8px;'>"
-                    f"✓ Saved to your Analysis History (ID: #{history_id})</div>",
-                    unsafe_allow_html=True,
+                _render_html(
+                    f"<div style='font-size: 0.82rem; color: #4a2545; margin-top: 8px; font-weight: 600;'>"
+                    f"✓ Saved to your Analysis History (ID: #{history_id})</div>"
                 )
 
             # Milestone 3: Curated Wellness Suggestions with Feedback
@@ -243,29 +245,24 @@ def _render_recommendations(result: dict, item_idx: int) -> None:
         action = rec.get("action_step", "")
         current_status = rec.get("status", "pending")
 
-        st.markdown(
-            f"""
+        badge_html = ""
+        if current_status == "accepted":
+            badge_html = '<span class="status-badge-accepted">✓ Accepted — Added to habits</span>'
+        elif current_status == "rejected":
+            badge_html = '<span class="status-badge-rejected">✕ Not for me</span>'
+
+        card_html = f"""
 <div class="recommendation-card">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-        <span class="rec-category-badge">{category}</span>
-        <div>
-            {f'<span class="status-badge-accepted">✓ Accepted — Added to your habits</span>' if current_status == 'accepted' else ''}
-            {f'<span class="status-badge-rejected">✕ Not for me</span>' if current_status == 'rejected' else ''}
-        </div>
-    </div>
-    <div style="font-size: 1.05rem; font-weight: 700; color: #4a2545; margin-bottom: 4px;">
-        {title}
-    </div>
-    <div style="color: #4a4e69; font-size: 0.92rem; line-height: 1.5; margin-bottom: 8px;">
-        {desc}
-    </div>
-    <div class="action-callout">
-        <strong>👉 Action Step:</strong> {action}
-    </div>
+<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+<span class="rec-category-badge">{category}</span>
+<div>{badge_html}</div>
 </div>
-""",
-            unsafe_allow_html=True,
-        )
+<div style="font-size: 1.05rem; font-weight: 700; color: #4a2545; margin-bottom: 4px;">{title}</div>
+<div style="color: #4a4e69; font-size: 0.92rem; line-height: 1.5; margin-bottom: 8px;">{desc}</div>
+<div class="action-callout"><strong>👉 Action Step:</strong> {action}</div>
+</div>
+"""
+        _render_html(card_html)
 
         if current_status == "pending" and rec_id:
             bcol1, bcol2, _ = st.columns([1.1, 1.1, 2.8])

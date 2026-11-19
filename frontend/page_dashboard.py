@@ -26,6 +26,12 @@ def _require_auth() -> bool:
     return True
 
 
+def _render_html(html: str) -> None:
+    """Render HTML safely without triggering Markdown indented code block parsing."""
+    cleaned = "\n".join(line.strip() for line in html.strip().splitlines())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+
 def render() -> None:
     if not _require_auth():
         return
@@ -34,7 +40,7 @@ def render() -> None:
     user_name = user.get("name", "there")
 
     # Header & Welcome
-    st.markdown(
+    _render_html(
         f"""
 <div class="welcome-card">
     <h2 style="margin: 0; color: #4a2545;">Welcome back, {user_name}</h2>
@@ -42,8 +48,7 @@ def render() -> None:
         Your personal emotional tone, wellness habits & recommendation analytics dashboard.
     </p>
 </div>
-""",
-        unsafe_allow_html=True,
+"""
     )
 
     token = st.session_state.token
@@ -82,71 +87,62 @@ def render() -> None:
     # Metric Row (4 columns)
     mcol1, mcol2, mcol3, mcol4 = st.columns(4)
     with mcol1:
-        st.markdown(
+        _render_html(
             f"""
 <div class="stat-card">
     <div class="stat-title">Total Analyses</div>
     <div class="stat-value">{total_count}</div>
 </div>
-""",
-            unsafe_allow_html=True,
+"""
         )
     with mcol2:
-        st.markdown(
+        _render_html(
             f"""
 <div class="stat-card">
     <div class="stat-title">Top Detected Tone</div>
     <div class="stat-value" style="color: #2d6a4f;">{top_emotion}</div>
 </div>
-""",
-            unsafe_allow_html=True,
+"""
         )
     with mcol3:
         rate_color = "#2d6a4f" if target_met else ("#4a2545" if total_decided == 0 else "#c06c84")
-        st.markdown(
+        _render_html(
             f"""
 <div class="stat-card">
     <div class="stat-title">Suggestion Acceptance</div>
     <div class="stat-value" style="color: {rate_color};">{acceptance_rate:.1f}%</div>
     <div style="font-size: 0.75rem; color: #6b7280; margin-top: 2px;">Target: ≥ 75.0%</div>
 </div>
-""",
-            unsafe_allow_html=True,
+"""
         )
     with mcol4:
-        st.markdown(
+        _render_html(
             f"""
 <div class="stat-card">
     <div class="stat-title">Decided Actions</div>
     <div class="stat-value">{accepted_count} <span style="font-size: 0.95rem; font-weight: 500; color: #6b7280;">/ {total_decided}</span></div>
     <div style="font-size: 0.75rem; color: #2d6a4f; margin-top: 2px;">{accepted_count} accepted • {rejected_count} passed</div>
 </div>
-""",
-            unsafe_allow_html=True,
+"""
         )
 
     st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
 
     # ── Milestone 3 Target Evaluation Banner ──────────────────────────────────
     target_badge_html = (
-        """
-        <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 9999px; background: #eef7ed; border: 1px solid #c7e9c0; color: #2d6a4f; font-weight: 700; font-size: 0.85rem;">
-            🎯 Target Met (≥ 75% Acceptance Rate)
-        </div>
-        """
+        '<div style="display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:9999px; background:#eef7ed; border:1px solid #c7e9c0; color:#2d6a4f; font-weight:700; font-size:0.85rem;">🎯 Target Met (≥ 75% Acceptance Rate)</div>'
         if target_met
-        else f"""
-        <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 9999px; background: #fdf5e6; border: 1px solid #fed7aa; color: #b45309; font-weight: 700; font-size: 0.85rem;">
-            📈 Progressing toward 75% Pilot Target ({acceptance_rate:.1f}% / 75.0%)
-        </div>
-        """
+        else f'<div style="display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:9999px; background:#fdf5e6; border:1px solid #fed7aa; color:#b45309; font-weight:700; font-size:0.85rem;">📈 Progressing toward 75% Pilot Target ({acceptance_rate:.1f}% / 75.0%)</div>'
     )
 
-    st.markdown(
+    bar_color = "#2d6a4f" if target_met else "#c06c84"
+    progress_pct = min(100, int(acceptance_rate))
+
+    _render_html(
         f"""
 <div style="background: #ffffff; border: 1px solid #eae5ef; border-radius: 12px; padding: 1.25rem 1.4rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(74, 37, 69, 0.03);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-        <h4 style="margin: 0; color: #4a2545;">Wellness Suggestion Acceptance (Milestone 3 Pilot)</h4>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+        <h4 style="margin: 0; color: #4a2545; font-size: 1.12rem; font-weight: 700;">Wellness Suggestion Acceptance (Milestone 3 Pilot)</h4>
         {target_badge_html}
     </div>
     <p style="margin: 0 0 12px 0; color: #5a5f73; font-size: 0.92rem; line-height: 1.45;">
@@ -154,11 +150,10 @@ def render() -> None:
         well-calibrated suggestions suited to your emotional reflections.
     </p>
     <div style="background: #ede7f1; border-radius: 6px; height: 10px; width: 100%; overflow: hidden;">
-        <div style="background: {'#2d6a4f' if target_met else '#c06c84'}; width: {min(100, int(acceptance_rate))}%; height: 100%; border-radius: 6px;"></div>
+        <div style="background: {bar_color}; width: {progress_pct}%; height: 100%; border-radius: 6px;"></div>
     </div>
 </div>
-""",
-        unsafe_allow_html=True,
+"""
     )
 
     # ── Emotional Trends & Recent Reflections ─────────────────────────────────
@@ -175,7 +170,7 @@ def render() -> None:
                 cnt = emotion_counts.get(emo, 0)
                 pct = int((cnt / total_emos) * 100)
                 theme = _EMO_THEMES.get(emo, {"fill": "#4a2545", "track": "#ede7f1", "border": "#dfd3e7"})
-                st.markdown(
+                _render_html(
                     f"""
 <div style="margin-bottom: 10px;">
     <div style="display: flex; justify-content: space-between; margin-bottom: 3px; font-size: 0.88rem;">
@@ -186,8 +181,7 @@ def render() -> None:
         <div style="background-color: {theme['fill']}; width: {pct}%; height: 100%; border-radius: 5px;"></div>
     </div>
 </div>
-""",
-                    unsafe_allow_html=True,
+"""
                 )
 
     with recent_col:
@@ -201,7 +195,7 @@ def render() -> None:
                 st.rerun()
 
         if not history_items:
-            st.markdown(
+            _render_html(
                 """
 <div class="empty-card">
     <h4 style="margin: 0; color: #4a2545;">No analysis records yet</h4>
@@ -209,8 +203,7 @@ def render() -> None:
         Reflect on your written messages, journals, or feedback to uncover emotional nuances and trends.
     </p>
 </div>
-""",
-                unsafe_allow_html=True,
+"""
             )
             if st.button("Start your first analysis", key="btn_empty_start"):
                 st.session_state.page = "analysis"
@@ -227,7 +220,7 @@ def render() -> None:
                 )
                 source = item.get("source_type", "text").capitalize()
 
-                st.markdown(
+                _render_html(
                     f"""
 <div class="history-item-card">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -238,8 +231,7 @@ def render() -> None:
         "{text_preview}"
     </div>
 </div>
-""",
-                    unsafe_allow_html=True,
+"""
                 )
 
             if st.button("View full analysis history →", key="btn_dash_view_history"):

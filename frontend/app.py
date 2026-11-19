@@ -178,43 +178,55 @@ div.st-key-nav_register button * {
     white-space: nowrap !important;
 }
 
-/* Logged-in nav buttons */
-div.st-key-nav_dash button,
-div.st-key-nav_analysis button,
-div.st-key-nav_history button,
-div.st-key-nav_profile button,
-div.st-key-nav_logout button {
+/* ── Authenticated Nav Buttons (Default / Inactive) ───────────────────────── */
+div[class*="st-key-nav_"] button {
     background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
+    border: 1.5px solid #eae5ef !important;
     border-radius: 8px !important;
-    color: #334155 !important;
+    color: #475569 !important;
+    -webkit-text-fill-color: #475569 !important;
     font-size: 0.88rem !important;
     font-weight: 600 !important;
     height: 38px !important;
     min-height: 38px !important;
     width: 100% !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+    transition: all 0.15s ease-in-out !important;
 }
 
-div.st-key-nav_dash button[kind="primary"],
-div.st-key-nav_analysis button[kind="primary"],
-div.st-key-nav_history button[kind="primary"],
-div.st-key-nav_profile button[kind="primary"] {
+div[class*="st-key-nav_"] button:hover {
+    background: #fbf9fc !important;
+    border-color: #dcd5e2 !important;
+    color: #4a2545 !important;
+    -webkit-text-fill-color: #4a2545 !important;
+}
+
+div[class*="st-key-nav_"] button * {
+    color: #475569 !important;
+    -webkit-text-fill-color: #475569 !important;
+}
+
+div[class*="st-key-nav_"] button:hover * {
+    color: #4a2545 !important;
+    -webkit-text-fill-color: #4a2545 !important;
+}
+
+/* Active Nav Button (kind="primary") */
+div[class*="st-key-nav_"] button[kind="primary"] {
     background: #4a2545 !important;
     border: 1.5px solid #4a2545 !important;
     color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
     box-shadow: 0 2px 8px rgba(74, 37, 69, 0.25) !important;
 }
 
-div.st-key-nav_dash button[kind="primary"] *,
-div.st-key-nav_analysis button[kind="primary"] *,
-div.st-key-nav_history button[kind="primary"] *,
-div.st-key-nav_profile button[kind="primary"] * {
+div[class*="st-key-nav_"] button[kind="primary"] * {
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
 }
 
-/* Standard Buttons & Form Submit Buttons for other app pages */
-div[data-testid="stButton"] button:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]),
+/* ── Standard Buttons & Form Submit Buttons for Other App Content ─────────── */
+div[data-testid="stButton"]:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]) button,
 div[data-testid="stFormSubmitButton"] button {
     background: #4a2545 !important;
     color: #ffffff !important;
@@ -234,20 +246,76 @@ div[data-testid="stFormSubmitButton"] button {
     transition: all 0.15s ease-in-out !important;
 }
 
-div[data-testid="stButton"] button:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]):hover,
+div[data-testid="stButton"]:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]) button:hover,
 div[data-testid="stFormSubmitButton"] button:hover {
     background: #63325c !important;
     border-color: #63325c !important;
     box-shadow: 0 4px 12px rgba(74, 37, 69, 0.3) !important;
 }
 
-div[data-testid="stButton"] button:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]) *,
+div[data-testid="stButton"]:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]) button *,
 div[data-testid="stFormSubmitButton"] button * {
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
     font-size: 0.90rem !important;
     font-weight: 600 !important;
     white-space: nowrap !important;
+}
+
+/* ── File Uploader Dropzone (Clean Light Theme, No Dark Box) ──────────────── */
+div[data-testid="stFileUploader"] {
+    background-color: transparent !important;
+}
+
+div[data-testid="stFileUploader"] section {
+    background-color: #ffffff !important;
+    border: 2px dashed #dcd5e2 !important;
+    border-radius: 12px !important;
+    padding: 1.6rem 1rem !important;
+    text-align: center !important;
+    box-shadow: 0 1px 4px rgba(74, 37, 69, 0.02) !important;
+    transition: border-color 0.15s ease, background-color 0.15s ease !important;
+}
+
+div[data-testid="stFileUploader"] section:hover {
+    border-color: #4a2545 !important;
+    background-color: #fdfcfe !important;
+}
+
+div[data-testid="stFileUploader"] section * {
+    color: #334155 !important;
+    -webkit-text-fill-color: #334155 !important;
+}
+
+div[data-testid="stFileUploader"] section small,
+div[data-testid="stFileUploader"] section span {
+    color: #64748b !important;
+    -webkit-text-fill-color: #64748b !important;
+}
+
+div[data-testid="stFileUploader"] section svg {
+    fill: #4a2545 !important;
+    stroke: #4a2545 !important;
+}
+
+div[data-testid="stFileUploader"] section button {
+    background: #4a2545 !important;
+    border: 1.5px solid #4a2545 !important;
+    border-radius: 8px !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-weight: 600 !important;
+    box-shadow: 0 2px 6px rgba(74, 37, 69, 0.2) !important;
+}
+
+div[data-testid="stFileUploader"] section button:hover {
+    background: #63325c !important;
+    border-color: #63325c !important;
+}
+
+div[data-testid="stFileUploader"] section button * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
 }
 
 /* Inputs & Form Elements */
