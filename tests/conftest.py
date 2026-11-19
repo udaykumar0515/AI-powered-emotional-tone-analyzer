@@ -45,11 +45,12 @@ def setup_test_db():
 
 @pytest.fixture(autouse=True)
 def clean_users():
-    """Truncate the users and analysis_history tables between tests to ensure isolation."""
+    """Truncate the users, analysis_history, and recommendation_feedback tables between tests to ensure isolation."""
     yield
     db = TestSessionLocal()
     try:
-        from backend.models.db_models import User, AnalysisHistory
+        from backend.models.db_models import User, AnalysisHistory, RecommendationFeedback
+        db.query(RecommendationFeedback).delete()
         db.query(AnalysisHistory).delete()
         db.query(User).delete()
         db.commit()

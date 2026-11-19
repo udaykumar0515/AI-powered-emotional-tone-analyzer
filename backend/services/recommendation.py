@@ -274,11 +274,10 @@ def generate_recommendations(
     canon_dom = normalize_emotion(dominant_emotion)
     primary_items = list(RECOMMENDATION_CATALOG.get(canon_dom, RECOMMENDATION_CATALOG["neutral"]))
 
-    # If limit matches catalog size and no secondary emotion dominates, return primary
-    if limit >= len(primary_items) or not emotions:
+    if not emotions:
         return primary_items[:limit]
 
-    # Look for a strong secondary emotion (score > 0.20 and different from primary)
+    # Look for a strong secondary emotion (score >= 0.20 and different from primary)
     sorted_emos = sorted(
         [(normalize_emotion(k), v) for k, v in emotions.items() if normalize_emotion(k) != canon_dom],
         key=lambda x: x[1],
@@ -289,8 +288,9 @@ def generate_recommendations(
         sec_emo = sorted_emos[0][0]
         sec_items = RECOMMENDATION_CATALOG.get(sec_emo, [])
         if sec_items:
-            # Combine 2 primary + 1 secondary
-            combined = primary_items[: limit - 1] + [sec_items[0]]
-            return combined
+            # Combine primary items with 1 secondary item
+            primary_count = max(1, limit - 1)
+            combined = primary_items[:primary_count] + [sec_items[0]]
+            return combined[:limit]
 
     return primary_items[:limit]
