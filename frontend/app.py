@@ -506,6 +506,73 @@ hr {
     box-shadow: 0 1px 3px rgba(74, 37, 69, 0.03);
 }
 
+/* Recommendation Cards (Milestone 3) */
+.recommendation-card {
+    background: #ffffff;
+    border: 1px solid #eae5ef;
+    border-radius: 12px;
+    padding: 1.25rem 1.4rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 2px 6px rgba(74, 37, 69, 0.04);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.recommendation-card:hover {
+    border-color: #d8cfe2;
+    box-shadow: 0 4px 12px rgba(74, 37, 69, 0.07);
+}
+
+.rec-category-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background-color: #f3edf7;
+    color: #4a2545;
+    border: 1px solid #dfd3e7;
+    margin-bottom: 8px;
+}
+
+.action-callout {
+    background-color: #faf7fc;
+    border-left: 3.5px solid #4a2545;
+    padding: 0.65rem 0.95rem;
+    border-radius: 0 8px 8px 0;
+    margin: 0.75rem 0;
+    font-size: 0.90rem;
+    color: #2b2d42;
+    font-weight: 500;
+}
+
+.status-badge-accepted {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background-color: #eef7ed;
+    color: #2d6a4f;
+    border: 1px solid #c7e9c0;
+}
+
+.status-badge-rejected {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background-color: #f3f4f6;
+    color: #6b7280;
+    border: 1px solid #e5e7eb;
+}
+
 .profile-header-card {
     display: flex;
     align-items: center;

@@ -191,10 +191,96 @@ def _render_results(data: dict) -> None:
                     unsafe_allow_html=True,
                 )
 
+            # Milestone 3: Curated Wellness Suggestions with Feedback
+            _render_recommendations(r, idx)
+
             st.caption(
                 "ℹ️ **Responsible AI Notice:** Scores reflect statistical model predictions for wellness reflection, "
                 "not psychological diagnoses."
             )
+
+
+def _render_recommendations(result: dict, item_idx: int) -> None:
+    """Render curated wellness recommendations with interactive Accept and Reject actions."""
+    history_id = result.get("saved_history_id")
+    dom = result.get("dominant_emotion", "neutral")
+    emotions = result.get("emotions", {})
+    token = st.session_state.token
+
+    st.markdown("<hr style='margin: 1.25rem 0;'>", unsafe_allow_html=True)
+    st.markdown("#### 💡 Recommended Next Steps & Wellness Micro-Actions")
+    st.caption(
+        "Low-friction, evidence-based practices tailored to your detected tone. "
+        "Your feedback helps personalize future recommendations."
+    )
+
+    cache_key = f"recs_cache_{history_id}" if history_id else f"recs_cache_{dom}_{item_idx}"
+
+    if cache_key not in st.session_state:
+        with st.spinner("Generating tailored wellness micro-actions…"):
+            resp = api_client.get_recommendations(
+                token=token,
+                analysis_id=history_id,
+                dominant_emotion=dom,
+                emotions=emotions,
+                limit=3,
+            )
+            if resp.get("status_code") == 200:
+                st.session_state[cache_key] = resp.get("data", {}).get("recommendations", [])
+            else:
+                st.session_state[cache_key] = []
+
+    recs = st.session_state.get(cache_key, [])
+    if not recs:
+        st.info("No recommendations available at this time.")
+        return
+
+    for rec in recs:
+        rec_id = rec.get("id")
+        title = rec.get("title", "")
+        category = rec.get("category", "Wellness")
+        desc = rec.get("description", "")
+        action = rec.get("action_step", "")
+        current_status = rec.get("status", "pending")
+
+        st.markdown(
+            f"""
+<div class="recommendation-card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+        <span class="rec-category-badge">{category}</span>
+        <div>
+            {f'<span class="status-badge-accepted">✓ Accepted — Added to your habits</span>' if current_status == 'accepted' else ''}
+            {f'<span class="status-badge-rejected">✕ Not for me</span>' if current_status == 'rejected' else ''}
+        </div>
+    </div>
+    <div style="font-size: 1.05rem; font-weight: 700; color: #4a2545; margin-bottom: 4px;">
+        {title}
+    </div>
+    <div style="color: #4a4e69; font-size: 0.92rem; line-height: 1.5; margin-bottom: 8px;">
+        {desc}
+    </div>
+    <div class="action-callout">
+        <strong>👉 Action Step:</strong> {action}
+    </div>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
+
+        if current_status == "pending" and rec_id:
+            bcol1, bcol2, _ = st.columns([1.1, 1.1, 2.8])
+            with bcol1:
+                if st.button("✓ I'll try this", key=f"btn_accept_{rec_id}_{item_idx}", use_container_width=True):
+                    api_client.submit_recommendation_feedback(token, rec_id, "accepted")
+                    rec["status"] = "accepted"
+                    st.toast("Suggestion accepted! Great step toward mindful wellness.")
+                    st.rerun()
+            with bcol2:
+                if st.button("✕ Not for me", key=f"btn_reject_{rec_id}_{item_idx}", use_container_width=True):
+                    api_client.submit_recommendation_feedback(token, rec_id, "rejected")
+                    rec["status"] = "rejected"
+                    st.toast("Preference noted.")
+                    st.rerun()
 
 
 def render() -> None:
@@ -231,7 +317,8 @@ def render() -> None:
                         return
 
                 if resp.get("status_code") == 200:
-                    _render_results(resp.get("data", {}))
+                    st.session_state["analysis_results"] = resp.get("data", {})
+                    st.rerun()
                 elif resp.get("status_code") == 401:
                     st.error("Session expired. Please log in again.")
                     st.session_state.token = None
@@ -286,7 +373,8 @@ def render() -> None:
                         return
 
                 if resp["status_code"] == 200:
-                    _render_results(resp["data"])
+                    st.session_state["analysis_results"] = resp["data"]
+                    st.rerun()
                 elif resp["status_code"] == 401:
                     st.error("Session expired. Please log in again.")
                     st.session_state.token = None
@@ -295,3 +383,13 @@ def render() -> None:
                 else:
                     detail = resp["data"].get("detail", "File analysis failed.")
                     st.error(detail)
+
+    # ── Render Persistent Results & Action Cards ──────────────────────────────
+    if st.session_state.get("analysis_results"):
+        st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
+        rcol1, rcol2 = st.columns([4, 1.2], vertical_alignment="center")
+        with rcol2:
+            if st.button("🗑️ Clear Results", key="btn_clear_analysis_results", use_container_width=True):
+                st.session_state.pop("analysis_results", None)
+                st.rerun()
+        _render_results(st.session_state["analysis_results"])

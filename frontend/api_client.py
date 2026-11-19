@@ -147,6 +147,48 @@ def delete_history_item(token: str, history_id: int) -> dict:
     )
 
 
+# ── Wellness Recommendations & Feedback (Milestone 3) ────────────────────────
+
+def get_recommendations(
+    token: str,
+    analysis_id: int | None = None,
+    dominant_emotion: str | None = None,
+    emotions: dict | None = None,
+    limit: int = 3,
+) -> dict:
+    body: dict = {"limit": limit}
+    if analysis_id is not None:
+        body["analysis_id"] = analysis_id
+    if dominant_emotion is not None:
+        body["dominant_emotion"] = dominant_emotion
+    if emotions is not None:
+        body["emotions"] = emotions
+
+    return _request(
+        "POST",
+        f"{BASE_URL}/recommend",
+        json=body,
+        headers=_headers(token),
+    )
+
+
+def submit_recommendation_feedback(token: str, feedback_id: int, status: str) -> dict:
+    return _request(
+        "POST",
+        f"{BASE_URL}/recommendations/{feedback_id}/feedback",
+        json={"status": status},
+        headers=_headers(token),
+    )
+
+
+def get_recommendation_analytics(token: str) -> dict:
+    return _request(
+        "GET",
+        f"{BASE_URL}/recommendations/analytics",
+        headers=_headers(token),
+    )
+
+
 # ── Health ────────────────────────────────────────────────────────────────────
 
 def health() -> bool:
