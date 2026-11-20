@@ -141,25 +141,6 @@ div.st-key-register_to_login button * {
     font-size: 0.88rem !important;
     font-weight: 600 !important;
 }
-
-.dark-mode-pill {
-    position: fixed;
-    bottom: 24px;
-    right: 28px;
-    background: #ffffff;
-    border: 1px solid #e8e2dc;
-    border-radius: 20px;
-    padding: 6px 14px;
-    font-size: 0.82rem;
-    font-weight: 500;
-    color: #64748b;
-    box-shadow: 0 2px 8px rgba(74, 37, 69, 0.05);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    z-index: 999;
-    user-select: none;
-}
 </style>
 """,
         unsafe_allow_html=True,
@@ -196,9 +177,6 @@ div.st-key-register_to_login button * {
             if st.button("Sign In", key="register_to_login"):
                 st.session_state.page = "login"
                 st.rerun()
-
-    # Dark mode pill matching reference design
-    st.markdown('<div class="dark-mode-pill"><span>🌙</span> Dark mode</div>', unsafe_allow_html=True)
 
     # Handle form submission result
     if submitted:

@@ -1,6 +1,7 @@
 """
 app.py – MoodMentor Streamlit application entry point.
-Milestone 2: Deep Emotion Classification & Calming Workplace Wellness Platform.
+AI-Powered Emotional Tone Analyzer & Calming Workplace Wellness Platform.
+Includes Dark Mode support and comprehensive navigation.
 """
 
 import streamlit as st
@@ -12,60 +13,112 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# ── Warm, Light, Calming Design System ─────────────────────────────────────────
-st.markdown(
-    """
-<style>
-/* Base theme overrides */
-html, body, [data-testid="stAppViewContainer"] {
-    background-color: #faf8f5 !important;
-    color: #2b2d42 !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
+# ── Session State Defaults ────────────────────────────────────────────────────
+if "dark_mode" not in st.session_state:
+    st.session_state.dark_mode = False
+if "home_section" not in st.session_state:
+    st.session_state.home_section = "all"
+if "token" not in st.session_state:
+    st.session_state.token = None
+if "user" not in st.session_state:
+    st.session_state.user = None
+if "page" not in st.session_state:
+    st.session_state.page = "home"
 
-header[data-testid="stHeader"] {
+is_dark = bool(st.session_state.dark_mode)
+
+# ── Dynamic Theme Palette Configuration ───────────────────────────────────────
+if is_dark:
+    # Rich Charcoal, Velvet Obsidian & Warm Plum Accents
+    bg_main = "#121019"
+    bg_surface = "#1c1827"
+    bg_surface_subtle = "#221d30"
+    bg_surface_alt = "#181422"
+    border_color = "#362e45"
+    border_focus = "#c06c84"
+    text_primary = "#f3ecf6"
+    text_secondary = "#a098ad"
+    text_muted = "#776d85"
+    brand_heading = "#f5e6f3"
+    brand_primary = "#7e3b75"
+    brand_primary_hover = "#96478c"
+    nav_btn_bg = "#1c1827"
+    nav_btn_border = "#362e45"
+    nav_btn_text = "#cbd5e1"
+    card_shadow = "0 4px 16px rgba(0, 0, 0, 0.45)"
+else:
+    # Calming Ivory, Soft Linen & Deep Plum Signature Palette
+    bg_main = "#faf8f5"
+    bg_surface = "#ffffff"
+    bg_surface_subtle = "#f6f3f9"
+    bg_surface_alt = "#faf7fc"
+    border_color = "#eae5ef"
+    border_focus = "#4a2545"
+    text_primary = "#2b2d42"
+    text_secondary = "#5a5f73"
+    text_muted = "#8c8fa1"
+    brand_heading = "#4a2545"
+    brand_primary = "#4a2545"
+    brand_primary_hover = "#63325c"
+    nav_btn_bg = "#ffffff"
+    nav_btn_border = "#eae5ef"
+    nav_btn_text = "#475569"
+    card_shadow = "0 2px 8px rgba(74, 37, 69, 0.04)"
+
+
+# ── CSS Theme Injection ───────────────────────────────────────────────────────
+theme_css = f"""
+<style>
+/* Global App Canvas */
+html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
+    background-color: {bg_main} !important;
+    color: {text_primary} !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}}
+
+header[data-testid="stHeader"] {{
     background: transparent !important;
     z-index: 1 !important;
-}
+}}
 
-.block-container {
+.block-container {{
     max-width: 95% !important;
     width: 95% !important;
-    padding-top: 1.8rem !important;
-    padding-bottom: 3.5rem !important;
+    padding-top: 1.6rem !important;
+    padding-bottom: 4.0rem !important;
     padding-left: 2rem !important;
     padding-right: 2rem !important;
     margin: 0 auto !important;
-}
+}}
 
-/* Typography - target content containers without polluting buttons or badges */
-h1, h2, h3, h4, h5, h6 {
-    color: #4a2545 !important;
+/* Typography */
+h1, h2, h3, h4, h5, h6 {{
+    color: {brand_heading} !important;
     letter-spacing: -0.015em;
-}
+}}
 
-.stMarkdown, .stText, p, label {
-    color: #2b2d42;
-}
+.stMarkdown, .stText, p, label, span {{
+    color: {text_primary};
+}}
 
-/* ── Column & Layout Resets ─────────────────────────────────────────────── */
+/* Layout Column Resets */
 [data-testid="stColumn"],
 [data-testid="stColumn"] > div,
 [data-testid="stColumn"] [data-testid="stVerticalBlockBorderWrapper"],
-[data-testid="stColumn"] [data-testid="stVerticalBlock"] {
+[data-testid="stColumn"] [data-testid="stVerticalBlock"] {{
     background: transparent !important;
     border: none !important;
     border-radius: 0 !important;
     padding: 0 !important;
     box-shadow: none !important;
     margin: 0 !important;
-}
+}}
 
 /* Nav Brand */
-.nav-brand {
+.nav-brand {{
     font-size: 1.35rem;
     font-weight: 700;
-    color: #0f172a !important;
+    color: {text_primary} !important;
     letter-spacing: -0.02em;
     display: flex;
     align-items: center;
@@ -74,523 +127,109 @@ h1, h2, h3, h4, h5, h6 {
     padding: 0;
     line-height: 40px;
     white-space: nowrap;
-}
+}}
 
-/* Nav text links: Features, How It Works, Privacy, Dashboard */
-div.st-key-nav_features button,
-div.st-key-nav_how button,
-div.st-key-nav_privacy button,
-div.st-key-nav_dash_pub button {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    color: #475569 !important;
-    font-size: 0.90rem !important;
-    font-weight: 500 !important;
-    height: 38px !important;
-    min-height: 38px !important;
-    padding: 0 0.5rem !important;
-    width: 100% !important;
-    white-space: nowrap !important;
-    border-radius: 6px !important;
-}
-
-div.st-key-nav_features button:hover,
-div.st-key-nav_how button:hover,
-div.st-key-nav_privacy button:hover,
-div.st-key-nav_dash_pub button:hover {
-    color: #0f172a !important;
-    background: #f1f5f9 !important;
-    border: none !important;
-    box-shadow: none !important;
-}
-
-div.st-key-nav_features button *,
-div.st-key-nav_how button *,
-div.st-key-nav_privacy button *,
-div.st-key-nav_dash_pub button * {
-    color: inherit !important;
-    -webkit-text-fill-color: inherit !important;
-    font-size: 0.90rem !important;
-    font-weight: 500 !important;
-    white-space: nowrap !important;
-}
-
-/* Nav Sign In button: signature warm brown/plum #4a2545 */
-div.st-key-nav_login button {
-    background: #4a2545 !important;
-    border: 1.5px solid #4a2545 !important;
-    border-radius: 8px !important;
-    color: #ffffff !important;
-    font-size: 0.88rem !important;
-    font-weight: 600 !important;
-    height: 38px !important;
-    min-height: 38px !important;
-    box-shadow: 0 1px 3px rgba(74, 37, 69, 0.2) !important;
-    white-space: nowrap !important;
-    width: 100% !important;
-    transition: all 0.15s ease-in-out !important;
-}
-
-div.st-key-nav_login button:hover {
-    background: #63325c !important;
-    border-color: #63325c !important;
-    color: #ffffff !important;
-    box-shadow: 0 3px 10px rgba(74, 37, 69, 0.3) !important;
-}
-
-div.st-key-nav_login button * {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    font-size: 0.88rem !important;
-    font-weight: 600 !important;
-    white-space: nowrap !important;
-}
-
-/* Nav Get Started button: signature warm brown/plum #4a2545 */
-div.st-key-nav_register button {
-    background: #4a2545 !important;
-    border: 1.5px solid #4a2545 !important;
-    border-radius: 8px !important;
-    color: #ffffff !important;
-    font-size: 0.88rem !important;
-    font-weight: 600 !important;
-    height: 38px !important;
-    min-height: 38px !important;
-    box-shadow: 0 2px 8px rgba(74, 37, 69, 0.25) !important;
-    white-space: nowrap !important;
-    width: 100% !important;
-    transition: all 0.15s ease-in-out !important;
-}
-
-div.st-key-nav_register button:hover {
-    background: #63325c !important;
-    border-color: #63325c !important;
-    box-shadow: 0 4px 14px rgba(74, 37, 69, 0.35) !important;
-    transform: translateY(-1px) !important;
-}
-
-div.st-key-nav_register button * {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    font-size: 0.88rem !important;
-    font-weight: 600 !important;
-    white-space: nowrap !important;
-}
-
-/* ── Authenticated Nav Buttons (Default / Inactive) ───────────────────────── */
-div[class*="st-key-nav_"] button {
-    background: #ffffff !important;
-    border: 1.5px solid #eae5ef !important;
-    border-radius: 8px !important;
-    color: #475569 !important;
-    -webkit-text-fill-color: #475569 !important;
-    font-size: 0.88rem !important;
-    font-weight: 600 !important;
-    height: 38px !important;
-    min-height: 38px !important;
-    width: 100% !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
-    transition: all 0.15s ease-in-out !important;
-}
-
-div[class*="st-key-nav_"] button:hover {
-    background: #fbf9fc !important;
-    border-color: #dcd5e2 !important;
-    color: #4a2545 !important;
-    -webkit-text-fill-color: #4a2545 !important;
-}
-
-div[class*="st-key-nav_"] button * {
-    color: #475569 !important;
-    -webkit-text-fill-color: #475569 !important;
-}
-
-div[class*="st-key-nav_"] button:hover * {
-    color: #4a2545 !important;
-    -webkit-text-fill-color: #4a2545 !important;
-}
-
-/* Active Nav Button (kind="primary") */
-div[class*="st-key-nav_"] button[kind="primary"] {
-    background: #4a2545 !important;
-    border: 1.5px solid #4a2545 !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    box-shadow: 0 2px 8px rgba(74, 37, 69, 0.25) !important;
-}
-
-div[class*="st-key-nav_"] button[kind="primary"] * {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-}
-
-/* ── Standard Buttons & Form Submit Buttons for Other App Content ─────────── */
-div[data-testid="stButton"]:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]) button,
-div[data-testid="stFormSubmitButton"] button {
-    background: #4a2545 !important;
-    color: #ffffff !important;
-    border: 1.5px solid #4a2545 !important;
-    border-radius: 8px !important;
-    min-height: 40px !important;
-    height: 40px !important;
-    padding: 0.35rem 0.75rem !important;
-    font-size: 0.90rem !important;
-    font-weight: 600 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    white-space: nowrap !important;
-    box-shadow: 0 2px 6px rgba(74, 37, 69, 0.2) !important;
-    width: 100% !important;
-    transition: all 0.15s ease-in-out !important;
-}
-
-div[data-testid="stButton"]:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]) button:hover,
-div[data-testid="stFormSubmitButton"] button:hover {
-    background: #63325c !important;
-    border-color: #63325c !important;
-    box-shadow: 0 4px 12px rgba(74, 37, 69, 0.3) !important;
-}
-
-div[data-testid="stButton"]:not([class*="st-key-nav_"]):not([class*="st-key-login_"]):not([class*="st-key-register_"]) button *,
-div[data-testid="stFormSubmitButton"] button * {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    font-size: 0.90rem !important;
-    font-weight: 600 !important;
-    white-space: nowrap !important;
-}
-
-/* ── File Uploader Dropzone (Clean Light Theme, No Dark Box) ──────────────── */
-div[data-testid="stFileUploader"] {
-    background-color: transparent !important;
-}
-
-div[data-testid="stFileUploader"] section {
-    background-color: #ffffff !important;
-    border: 2px dashed #dcd5e2 !important;
-    border-radius: 12px !important;
-    padding: 1.6rem 1rem !important;
-    text-align: center !important;
-    box-shadow: 0 1px 4px rgba(74, 37, 69, 0.02) !important;
-    transition: border-color 0.15s ease, background-color 0.15s ease !important;
-}
-
-div[data-testid="stFileUploader"] section:hover {
-    border-color: #4a2545 !important;
-    background-color: #fdfcfe !important;
-}
-
-div[data-testid="stFileUploader"] section * {
-    color: #334155 !important;
-    -webkit-text-fill-color: #334155 !important;
-}
-
-div[data-testid="stFileUploader"] section small,
-div[data-testid="stFileUploader"] section span {
-    color: #64748b !important;
-    -webkit-text-fill-color: #64748b !important;
-}
-
-div[data-testid="stFileUploader"] section svg {
-    fill: #4a2545 !important;
-    stroke: #4a2545 !important;
-}
-
-div[data-testid="stFileUploader"] section button {
-    background: #4a2545 !important;
-    border: 1.5px solid #4a2545 !important;
-    border-radius: 8px !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    font-weight: 600 !important;
-    box-shadow: 0 2px 6px rgba(74, 37, 69, 0.2) !important;
-}
-
-div[data-testid="stFileUploader"] section button:hover {
-    background: #63325c !important;
-    border-color: #63325c !important;
-}
-
-div[data-testid="stFileUploader"] section button * {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-}
-
-/* Inputs & Form Elements */
-div[data-baseweb="input"],
-div[data-baseweb="textarea"] {
-    background-color: #ffffff !important;
-    border: 1.5px solid #dcd5e2 !important;
-    border-radius: 8px !important;
-    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-    overflow: hidden !important;
-}
-
-div[data-baseweb="input"]:focus-within,
-div[data-baseweb="textarea"]:focus-within {
-    border-color: #4a2545 !important;
-    box-shadow: 0 0 0 2px rgba(74, 37, 69, 0.15) !important;
-}
-
-/* Inner base-input wrapper MUST be transparent and borderless to prevent double-border bugs */
-div[data-baseweb="base-input"] {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-}
-
-.stTextInput input,
-.stTextArea textarea,
-input, textarea {
-    color: #0f172a !important;
-    -webkit-text-fill-color: #0f172a !important;
-    background-color: transparent !important;
-    caret-color: #4a2545 !important;
-    font-size: 0.95rem !important;
-}
-
-/* Password eye toggle button inside input */
-div[data-baseweb="input"] button,
-div[data-baseweb="input"] [role="button"],
-div[data-baseweb="input"] > div:last-child {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-    color: #64748b !important;
-}
-
-div[data-baseweb="input"] button:hover {
-    background: transparent !important;
-    color: #4a2545 !important;
-}
-
-input::placeholder, textarea::placeholder {
-    color: #8c8fa1 !important;
-    -webkit-text-fill-color: #8c8fa1 !important;
-    opacity: 1 !important;
-}
-
-/* Tabs styling */
-div[data-baseweb="tab-list"] {
-    gap: 8px !important;
-    border-bottom: 2px solid #e8e2dc !important;
-    margin-bottom: 1.25rem !important;
-}
-
-div[data-baseweb="tab-list"] button[role="tab"] {
-    background: transparent !important;
-    border: none !important;
-    border-bottom: 2.5px solid transparent !important;
-    border-radius: 0 !important;
-    padding: 0.5rem 1rem !important;
-    font-weight: 600 !important;
-    font-size: 0.95rem !important;
-    color: #5a5f73 !important;
-    box-shadow: none !important;
-    height: auto !important;
-    min-height: auto !important;
-    max-height: none !important;
-}
-
-div[data-baseweb="tab-list"] button[role="tab"] * {
-    color: #5a5f73 !important;
-    -webkit-text-fill-color: #5a5f73 !important;
-}
-
-div[data-baseweb="tab-list"] button[aria-selected="true"] {
-    border-bottom: 2.5px solid #c06c84 !important;
-    color: #4a2545 !important;
-}
-
-div[data-baseweb="tab-list"] button[aria-selected="true"] * {
-    color: #4a2545 !important;
-    -webkit-text-fill-color: #4a2545 !important;
-}
-
-/* ── Streamlit Metric Visibility Fix ─────────────────────────────────────── */
-div[data-testid="stMetric"] {
-    background-color: #ffffff !important;
-    border: 1px solid #ebe5df !important;
-    border-radius: 8px !important;
-    padding: 0.65rem 0.85rem !important;
-    box-shadow: 0 1px 3px rgba(74, 37, 69, 0.03) !important;
-}
-
-div[data-testid="stMetricLabel"],
-div[data-testid="stMetricLabel"] *,
-div[data-testid="stMetricLabel"] p {
-    color: #6b7280 !important;
-    -webkit-text-fill-color: #6b7280 !important;
-    font-size: 0.80rem !important;
-    font-weight: 600 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.05em !important;
-}
-
-div[data-testid="stMetricValue"],
-div[data-testid="stMetricValue"] *,
-div[data-testid="stMetricValue"] div {
-    color: #4a2545 !important;
-    -webkit-text-fill-color: #4a2545 !important;
-    font-size: 1.55rem !important;
-    font-weight: 800 !important;
-}
-
-/* ── Streamlit Progress Bar Track (Warm soothing lilac, no pitch black) ────── */
-div[data-testid="stProgress"] > div > div,
-div[data-testid="stProgress"] > div,
-.stProgress > div > div > div {
-    background-color: #ede7f1 !important;
-    border-radius: 6px !important;
-    height: 9px !important;
-}
-
-div[data-testid="stProgress"] > div > div > div > div,
-.stProgress > div > div > div > div {
-    background-color: #c06c84 !important;
-    border-radius: 6px !important;
-    height: 9px !important;
-}
-
-/* ── Code Blocks (Clean soft background, no hacker black boxes) ───────────── */
-code {
-    background-color: #f6f2f8 !important;
-    color: #4a2545 !important;
-    -webkit-text-fill-color: #4a2545 !important;
-    border: 1px solid #e2d8e6 !important;
-    border-radius: 4px !important;
-    padding: 2px 7px !important;
-    font-family: inherit !important;
-    font-size: 0.88rem !important;
-    font-weight: 600 !important;
-}
-
-/* Expander & Card Styles */
-div[data-testid="stExpander"] {
-    background-color: #ffffff !important;
-    border: 1px solid #ebe5df !important;
-    border-radius: 10px !important;
-    margin-bottom: 0.85rem !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.02) !important;
-}
-
-div[data-testid="stExpander"] summary {
-    color: #4a2545 !important;
-    font-weight: 600 !important;
-}
-
-div[data-testid="stExpander"] summary * {
-    color: #4a2545 !important;
-    -webkit-text-fill-color: #4a2545 !important;
-}
-
-/* Dividers */
-hr {
-    border: none;
-    border-top: 1px solid #e8e2dc;
-    margin: 1.25rem 0;
-}
-
-/* Custom UI Cards */
-.welcome-card {
-    background: #f6f3f9;
-    border: 1px solid #e8e0f0;
+/* ── UI Surfaces & Cards ─────────────────────────────────────────────────── */
+.welcome-card {{
+    background: {bg_surface_subtle};
+    border: 1px solid {border_color};
     border-radius: 12px;
     padding: 1.25rem 1.5rem;
     margin-bottom: 1.25rem;
-}
+    box-shadow: {card_shadow};
+}}
 
-.stat-card {
-    background: #ffffff;
-    border: 1px solid #eae5ef;
+.stat-card {{
+    background: {bg_surface};
+    border: 1px solid {border_color};
     border-radius: 10px;
     padding: 1.1rem 1.25rem;
-    box-shadow: 0 2px 5px rgba(74, 37, 69, 0.04);
-}
+    box-shadow: {card_shadow};
+}}
 
-.stat-title {
+.stat-title {{
     font-size: 0.82rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #6b7280 !important;
+    color: {text_muted} !important;
+    -webkit-text-fill-color: {text_muted} !important;
     font-weight: 600;
-}
+}}
 
-.stat-value {
+.stat-value {{
     font-size: 1.85rem;
     font-weight: 700;
-    color: #4a2545 !important;
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
     margin-top: 4px;
-}
+}}
 
-.empty-card {
-    background: #ffffff;
-    border: 1px dashed #dcd5e2;
-    border-radius: 12px;
-    padding: 2.2rem 1.5rem;
+.hero-card {{
     text-align: center;
-    margin: 1rem 0;
-}
+    padding: 3.25rem 2.5rem 2.5rem 2.5rem;
+    background: {'linear-gradient(180deg, #1c1827 0%, #161220 100%)' if is_dark else 'linear-gradient(180deg, #ffffff 0%, #fbf9fc 100%)'};
+    border: 1px solid {border_color};
+    border-radius: 18px;
+    margin-bottom: 1.5rem;
+    box-shadow: {card_shadow};
+    width: 100%;
+}}
 
-.history-item-card {
-    background: #ffffff;
-    border: 1px solid #eae5ef;
-    border-radius: 10px;
-    padding: 1rem 1.25rem;
-    margin-bottom: 0.75rem;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-}
+.hero-title {{
+    font-size: 2.75rem !important;
+    font-weight: 800 !important;
+    color: {brand_heading} !important;
+    letter-spacing: -0.025em !important;
+    margin: 0 0 1rem 0 !important;
+    line-height: 1.2 !important;
+}}
 
-.result-hero-card {
-    background: #f6f3f9;
-    border: 1px solid #e5deea;
-    border-radius: 10px;
-    padding: 1.1rem 1.25rem;
+.hero-sub {{
+    font-size: 1.15rem !important;
+    color: {text_secondary} !important;
+    max-width: 840px !important;
+    margin: 0 auto !important;
+    line-height: 1.65 !important;
+}}
+
+.feature-box {{
+    background: {bg_surface};
+    border: 1px solid {border_color};
+    border-radius: 12px;
+    padding: 1.35rem;
     margin-bottom: 1rem;
-}
+    box-shadow: {card_shadow};
+}}
 
-.quote-card {
-    background-color: #fdfcfe;
-    border: 1px solid #ebe5df;
-    border-left: 4px solid #c06c84;
-    border-radius: 4px 8px 8px 4px;
-    padding: 0.85rem 1.15rem;
-    font-style: italic;
-    color: #2b2d42;
-    font-size: 0.95rem;
-    line-height: 1.5;
-    margin: 0.4rem 0 1rem 0;
-}
+.feature-icon {{
+    font-size: 1.6rem;
+    margin-bottom: 0.5rem;
+}}
 
-.baseline-card {
-    background: #ffffff;
-    border: 1px solid #ebe5df;
-    border-radius: 10px;
-    padding: 1.1rem;
-    box-shadow: 0 1px 3px rgba(74, 37, 69, 0.03);
-}
+.feature-title {{
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: {brand_heading} !important;
+    margin-bottom: 0.4rem;
+}}
 
-/* Recommendation Cards (Milestone 3) */
-.recommendation-card {
-    background: #ffffff;
-    border: 1px solid #eae5ef;
+.feature-desc {{
+    font-size: 0.90rem;
+    color: {text_secondary} !important;
+    line-height: 1.55;
+}}
+
+.recommendation-card {{
+    background: {bg_surface};
+    border: 1px solid {border_color};
     border-radius: 12px;
     padding: 1.25rem 1.4rem;
     margin-bottom: 1rem;
-    box-shadow: 0 2px 6px rgba(74, 37, 69, 0.04);
+    box-shadow: {card_shadow};
     transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
+}}
 
-.recommendation-card:hover {
-    border-color: #d8cfe2;
-    box-shadow: 0 4px 12px rgba(74, 37, 69, 0.07);
-}
-
-.rec-category-badge {
+.rec-category-badge {{
     display: inline-block;
     padding: 3px 10px;
     border-radius: 9999px;
@@ -598,284 +237,464 @@ hr {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    background-color: #f3edf7;
-    color: #4a2545;
-    border: 1px solid #dfd3e7;
+    background-color: {'#2b1f36' if is_dark else '#f3edf7'};
+    color: {'#e2b4d8' if is_dark else '#4a2545'};
+    border: 1px solid {'#4a345e' if is_dark else '#dfd3e7'};
     margin-bottom: 8px;
-}
+}}
 
-.action-callout {
-    background-color: #faf7fc;
-    border-left: 3.5px solid #4a2545;
+.action-callout {{
+    background-color: {bg_surface_alt};
+    border-left: 3.5px solid {brand_primary};
     padding: 0.65rem 0.95rem;
     border-radius: 0 8px 8px 0;
     margin: 0.75rem 0;
     font-size: 0.90rem;
-    color: #2b2d42;
+    color: {text_primary};
     font-weight: 500;
-}
+}}
 
-.status-badge-accepted {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 12px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    background-color: #eef7ed;
-    color: #2d6a4f;
-    border: 1px solid #c7e9c0;
-}
+.quote-card {{
+    background-color: {bg_surface_alt};
+    border: 1px solid {border_color};
+    border-left: 4px solid #c06c84;
+    border-radius: 4px 8px 8px 4px;
+    padding: 0.85rem 1.15rem;
+    font-style: italic;
+    color: {text_primary};
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin: 0.4rem 0 1rem 0;
+}}
 
-.status-badge-rejected {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 12px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    background-color: #f3f4f6;
-    color: #6b7280;
-    border: 1px solid #e5e7eb;
-}
+.baseline-card {{
+    background: {bg_surface};
+    border: 1px solid {border_color};
+    border-radius: 10px;
+    padding: 1.1rem;
+    box-shadow: {card_shadow};
+}}
 
-.profile-header-card {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    background: #f6f3f9;
-    border: 1px solid #e8e0f0;
+.history-item-card {{
+    background: {bg_surface};
+    border: 1px solid {border_color};
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.75rem;
+    box-shadow: {card_shadow};
+}}
+
+.empty-card {{
+    background: {bg_surface};
+    border: 1px dashed {border_color};
     border-radius: 12px;
-    padding: 1.25rem 1.5rem;
-}
+    padding: 2.2rem 1.5rem;
+    text-align: center;
+    margin: 1rem 0;
+}}
 
-.profile-avatar {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background: #4a2545;
+/* ── Form Inputs & Textareas ─────────────────────────────────────────────── */
+div[data-baseweb="input"],
+div[data-baseweb="textarea"] {{
+    background-color: {bg_surface} !important;
+    border: 1.5px solid {border_color} !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+}}
+
+div[data-baseweb="input"]:focus-within,
+div[data-baseweb="textarea"]:focus-within {{
+    border-color: {border_focus} !important;
+    box-shadow: 0 0 0 2px rgba(192, 108, 132, 0.2) !important;
+}}
+
+div[data-baseweb="base-input"] {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}}
+
+.stTextInput input,
+.stTextArea textarea,
+input, textarea {{
+    color: {text_primary} !important;
+    -webkit-text-fill-color: {text_primary} !important;
+    background-color: transparent !important;
+    caret-color: {brand_heading} !important;
+    font-size: 0.95rem !important;
+}}
+
+input::placeholder, textarea::placeholder {{
+    color: {text_muted} !important;
+    -webkit-text-fill-color: {text_muted} !important;
+}}
+
+div[data-baseweb="input"] button,
+div[data-baseweb="input"] [role="button"],
+div[data-baseweb="input"] > div:last-child {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    color: {text_muted} !important;
+}}
+
+/* ── File Uploader Dropzone ───────────────────────────────────────────────── */
+div[data-testid="stFileUploader"] {{
+    background-color: transparent !important;
+}}
+
+div[data-testid="stFileUploader"] section {{
+    background-color: {bg_surface} !important;
+    border: 2px dashed {border_color} !important;
+    border-radius: 12px !important;
+    padding: 1.6rem 1rem !important;
+    text-align: center !important;
+    box-shadow: {card_shadow} !important;
+}}
+
+div[data-testid="stFileUploader"] section:hover {{
+    border-color: {border_focus} !important;
+}}
+
+div[data-testid="stFileUploader"] section * {{
+    color: {text_primary} !important;
+    -webkit-text-fill-color: {text_primary} !important;
+}}
+
+div[data-testid="stFileUploader"] section button {{
+    background: {brand_primary} !important;
+    border: 1.5px solid {brand_primary} !important;
+    border-radius: 8px !important;
     color: #ffffff !important;
-    font-size: 1.35rem;
-    font-weight: 700;
-    display: flex;
+    -webkit-text-fill-color: #ffffff !important;
+    font-weight: 600 !important;
+}}
+
+div[data-testid="stFileUploader"] section button * {{
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+/* ── General Content Buttons (Forms & Action Triggers) ────────────────────── */
+div[data-testid="stButton"] button,
+div[data-testid="stFormSubmitButton"] button {{
+    background: {brand_primary};
+    color: #ffffff;
+    border: 1.5px solid {brand_primary};
+    border-radius: 8px;
+    min-height: 40px;
+    height: 40px;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.90rem;
+    font-weight: 600;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-}
-
-
-.hero-card {
-    text-align: center;
-    padding: 3.25rem 2.5rem 2.5rem 2.5rem;
-    background: linear-gradient(180deg, #ffffff 0%, #fbf9fc 100%);
-    border: 1px solid #ebe5df;
-    border-radius: 18px;
-    margin-bottom: 2rem;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+    white-space: nowrap;
     width: 100%;
-}
+    transition: all 0.15s ease-in-out;
+}}
 
-.hero-title {
-    font-size: 2.85rem !important;
-    font-weight: 800 !important;
-    color: #4a2545 !important;
-    letter-spacing: -0.025em !important;
-    margin: 0 0 1rem 0 !important;
-    line-height: 1.2 !important;
-}
+div[data-testid="stButton"] button:hover,
+div[data-testid="stFormSubmitButton"] button:hover {{
+    background: {brand_primary_hover};
+    border-color: {brand_primary_hover};
+}}
 
-.hero-sub {
-    font-size: 1.18rem !important;
-    color: #4a4e69 !important;
-    max-width: 840px !important;
-    margin: 0 auto !important;
-    line-height: 1.65 !important;
-}
+div[data-testid="stButton"] button *,
+div[data-testid="stFormSubmitButton"] button * {{
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
 
-.landing-hero {
-    text-align: center;
-    padding: 2.75rem 1.5rem;
-    background: linear-gradient(180deg, #fbf9fc 0%, #faf8f5 100%);
-    border-radius: 16px;
-    margin-bottom: 1.5rem;
-    border: 1px solid #f0eaf4;
-}
+/* ── Public & Authenticated Navigation Bar (Targeted Specificity) ────────── */
+div.st-key-nav_features button,
+div.st-key-nav_how button,
+div.st-key-nav_privacy button,
+div.st-key-nav_dash_pub button {{
+    background: {nav_btn_bg} !important;
+    border: 1.5px solid {nav_btn_border} !important;
+    border-radius: 8px !important;
+    color: {nav_btn_text} !important;
+    -webkit-text-fill-color: {nav_btn_text} !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+}}
 
-.feature-box {
-    background: #ffffff;
-    border: 1px solid #eae5ef;
-    border-radius: 12px;
-    padding: 1.25rem;
-    margin-bottom: 1rem;
-    box-shadow: 0 1px 4px rgba(74, 37, 69, 0.03);
-}
+div.st-key-nav_features button:hover,
+div.st-key-nav_how button:hover,
+div.st-key-nav_privacy button:hover,
+div.st-key-nav_dash_pub button:hover {{
+    background: {bg_surface_alt} !important;
+    border-color: {border_focus} !important;
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
 
-.feature-icon {
-    font-size: 1.6rem;
-    margin-bottom: 0.5rem;
-}
+div.st-key-nav_features button[kind="primary"],
+div.st-key-nav_how button[kind="primary"],
+div.st-key-nav_privacy button[kind="primary"] {{
+    background: {brand_primary} !important;
+    border: 1.5px solid {brand_primary} !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
 
-.feature-title {
-    font-size: 1.05rem;
-    font-weight: 600;
-    color: #4a2545 !important;
-    margin-bottom: 0.35rem;
-}
+div.st-key-nav_login button {{
+    background: {nav_btn_bg} !important;
+    border: 1.5px solid {brand_primary} !important;
+    border-radius: 8px !important;
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+}}
 
-.feature-desc {
-    font-size: 0.9rem;
-    color: #5a5f73 !important;
-    line-height: 1.5;
-}
+div.st-key-nav_register button {{
+    background: {brand_primary} !important;
+    border: 1.5px solid {brand_primary} !important;
+    border-radius: 8px !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+}}
+
+/* Authenticated Nav Items */
+div.st-key-nav_dash button,
+div.st-key-nav_analysis button,
+div.st-key-nav_history button,
+div.st-key-nav_profile button,
+div.st-key-nav_logout button {{
+    background: {nav_btn_bg} !important;
+    border: 1.5px solid {nav_btn_border} !important;
+    border-radius: 8px !important;
+    color: {nav_btn_text} !important;
+    -webkit-text-fill-color: {nav_btn_text} !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+}}
+
+div.st-key-nav_dash button[kind="primary"],
+div.st-key-nav_analysis button[kind="primary"],
+div.st-key-nav_history button[kind="primary"],
+div.st-key-nav_profile button[kind="primary"] {{
+    background: {brand_primary} !important;
+    border: 1.5px solid {brand_primary} !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+/* Navbar Quick Mode Button */
+div.st-key-nav_mode_toggle button,
+div.st-key-nav_mode_toggle_auth button {{
+    background: {nav_btn_bg} !important;
+    border: 1.5px solid {nav_btn_border} !important;
+    border-radius: 8px !important;
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+    font-size: 0.85rem !important;
+    font-weight: 700 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+}}
+
+/* ── Floating Global Dark Mode Pill (Available Everywhere) ────────────────── */
+div.st-key-global_dark_toggle {{
+    position: fixed !important;
+    bottom: 24px !important;
+    right: 28px !important;
+    z-index: 999999 !important;
+    width: auto !important;
+}}
+
+div.st-key-global_dark_toggle button {{
+    background: {bg_surface} !important;
+    border: 1.5px solid {border_color} !important;
+    border-radius: 9999px !important;
+    padding: 7px 18px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, {0.35 if is_dark else 0.12}) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+}}
+
+div.st-key-global_dark_toggle button:hover {{
+    border-color: {border_focus} !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, {0.45 if is_dark else 0.2}) !important;
+}}
 
 /* ── Emotion Pills ────────────────────────────────────────────────────────── */
-.emotion-pill {
+.emotion-pill {{
     display: inline-block;
-    padding: 3px 10px;
-    border-radius: 14px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: capitalize;
-}
-
-.dominant-hero-pill {
-    display: inline-block;
-    padding: 6px 16px;
-    border-radius: 20px;
-    font-size: 1.15rem;
+    padding: 3px 12px;
+    border-radius: 12px;
+    font-size: 0.85rem;
     font-weight: 700;
     text-transform: capitalize;
-}
+}}
 
-.emotion-joy {
-    background-color: #eef7ed !important;
-    color: #2d6a4f !important;
-    border: 1px solid #c7e9c0 !important;
-}
-.emotion-joy * {
-    color: #2d6a4f !important;
-    -webkit-text-fill-color: #2d6a4f !important;
-}
-
-.emotion-sadness {
-    background-color: #ebf3fa !important;
-    color: #1d4e89 !important;
-    border: 1px solid #c5dbee !important;
-}
-.emotion-sadness * {
-    color: #1d4e89 !important;
-    -webkit-text-fill-color: #1d4e89 !important;
-}
-
-.emotion-anger {
-    background-color: #fdf0f0 !important;
-    color: #b91c1c !important;
-    border: 1px solid #f8c8c8 !important;
-}
-.emotion-anger * {
-    color: #b91c1c !important;
-    -webkit-text-fill-color: #b91c1c !important;
-}
-
-.emotion-fear {
-    background-color: #f5eefb !important;
-    color: #6930c3 !important;
-    border: 1px solid #dfc6f8 !important;
-}
-.emotion-fear * {
-    color: #6930c3 !important;
-    -webkit-text-fill-color: #6930c3 !important;
-}
-
-.emotion-surprise {
-    background-color: #fff8ec !important;
-    color: #b45309 !important;
-    border: 1px solid #fed7aa !important;
-}
-.emotion-surprise * {
-    color: #b45309 !important;
-    -webkit-text-fill-color: #b45309 !important;
-}
-
-.emotion-neutral {
-    background-color: #f3f4f6 !important;
-    color: #4b5563 !important;
-    border: 1px solid #e5e7eb !important;
-}
-.emotion-neutral * {
-    color: #4b5563 !important;
-    -webkit-text-fill-color: #4b5563 !important;
-}
+.emotion-joy {{
+    background-color: {'#162e20' if is_dark else '#eef7ed'} !important;
+    color: {'#86efac' if is_dark else '#2d6a4f'} !important;
+    border: 1px solid {'#22543d' if is_dark else '#c7e9c0'} !important;
+}}
+.emotion-sadness {{
+    background-color: {'#17263c' if is_dark else '#ebf3fa'} !important;
+    color: {'#93c5fd' if is_dark else '#2b6cb0'} !important;
+    border: 1px solid {'#23436b' if is_dark else '#c5dbee'} !important;
+}}
+.emotion-anger {{
+    background-color: {'#34191c' if is_dark else '#fdf0f0'} !important;
+    color: {'#fca5a5' if is_dark else '#c53030'} !important;
+    border: 1px solid {'#632626' if is_dark else '#f8c8c8'} !important;
+}}
+.emotion-fear {{
+    background-color: {'#251b38' if is_dark else '#f5eefb'} !important;
+    color: {'#d8b4fe' if is_dark else '#6b46c1'} !important;
+    border: 1px solid {'#4b3173' if is_dark else '#dfc6f8'} !important;
+}}
+.emotion-surprise {{
+    background-color: {'#312615' if is_dark else '#fff8ec'} !important;
+    color: {'#fde047' if is_dark else '#d69e2e'} !important;
+    border: 1px solid {'#5e491c' if is_dark else '#fed7aa'} !important;
+}}
+.emotion-neutral {{
+    background-color: {'#211e29' if is_dark else '#f3f4f6'} !important;
+    color: {'#cbd5e1' if is_dark else '#4b5563'} !important;
+    border: 1px solid {'#3b364a' if is_dark else '#e5e7eb'} !important;
+}}
 
 /* ── Sentiment Pills ──────────────────────────────────────────────────────── */
-.sentiment-pill {
+.sentiment-pill {{
     display: inline-block;
     padding: 3px 12px;
     border-radius: 12px;
     font-size: 0.82rem;
     font-weight: 700;
     text-transform: capitalize;
-}
+}}
 
-.sentiment-positive {
-    background-color: #eef7ed !important;
-    color: #2d6a4f !important;
-    border: 1px solid #c7e9c0 !important;
-}
-.sentiment-positive * {
-    color: #2d6a4f !important;
-    -webkit-text-fill-color: #2d6a4f !important;
-}
+.sentiment-positive {{
+    background-color: {'#162e20' if is_dark else '#eef7ed'} !important;
+    color: {'#86efac' if is_dark else '#2d6a4f'} !important;
+    border: 1px solid {'#22543d' if is_dark else '#c7e9c0'} !important;
+}}
+.sentiment-negative {{
+    background-color: {'#34191c' if is_dark else '#fdf0f0'} !important;
+    color: {'#fca5a5' if is_dark else '#b91c1c'} !important;
+    border: 1px solid {'#632626' if is_dark else '#f8c8c8'} !important;
+}}
+.sentiment-neutral {{
+    background-color: {'#211e29' if is_dark else '#f3f4f6'} !important;
+    color: {'#cbd5e1' if is_dark else '#4b5563'} !important;
+    border: 1px solid {'#3b364a' if is_dark else '#e5e7eb'} !important;
+}}
 
-.sentiment-negative {
-    background-color: #fdf0f0 !important;
-    color: #b91c1c !important;
-    border: 1px solid #f8c8c8 !important;
-}
-.sentiment-negative * {
-    color: #b91c1c !important;
-    -webkit-text-fill-color: #b91c1c !important;
-}
+/* Status Badges */
+.status-badge-accepted {{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background-color: {'#162e20' if is_dark else '#eef7ed'} !important;
+    color: {'#86efac' if is_dark else '#2d6a4f'} !important;
+    border: 1px solid {'#22543d' if is_dark else '#c7e9c0'} !important;
+}}
 
-.sentiment-neutral {
-    background-color: #f3f4f6 !important;
-    color: #4b5563 !important;
-    border: 1px solid #e5e7eb !important;
-}
-.sentiment-neutral * {
-    color: #4b5563 !important;
-    -webkit-text-fill-color: #4b5563 !important;
-}
+.status-badge-rejected {{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background-color: {'#211e29' if is_dark else '#f3f4f6'} !important;
+    color: {'#94a3b8' if is_dark else '#6b7280'} !important;
+    border: 1px solid {'#3b364a' if is_dark else '#e5e7eb'} !important;
+}}
+
+/* Tabs */
+div[data-baseweb="tab-list"] {{
+    gap: 8px !important;
+    border-bottom: 2px solid {border_color} !important;
+    margin-bottom: 1.25rem !important;
+}}
+
+div[data-baseweb="tab-list"] button[role="tab"] {{
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 2.5px solid transparent !important;
+    color: {text_muted} !important;
+    font-weight: 600 !important;
+    font-size: 0.95rem !important;
+}}
+
+div[data-baseweb="tab-list"] button[role="tab"] * {{
+    color: {text_muted} !important;
+    -webkit-text-fill-color: {text_muted} !important;
+}}
+
+div[data-baseweb="tab-list"] button[aria-selected="true"] {{
+    border-bottom: 2.5px solid #c06c84 !important;
+    color: {brand_heading} !important;
+}}
+
+div[data-baseweb="tab-list"] button[aria-selected="true"] * {{
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
+
+hr {{
+    border: none;
+    border-top: 1px solid {border_color};
+    margin: 1.25rem 0;
+}}
 </style>
-""",
-    unsafe_allow_html=True,
-)
+"""
 
-# ── Session State Defaults ────────────────────────────────────────────────────
-if "token" not in st.session_state:
-    st.session_state.token = None
-if "user" not in st.session_state:
-    st.session_state.user = None
-if "page" not in st.session_state:
-    st.session_state.page = "home"
+st.markdown(theme_css, unsafe_allow_html=True)
 
 
+# ── Navigation Router ─────────────────────────────────────────────────────────
 def go(page: str) -> None:
     st.session_state.page = page
     st.rerun()
 
 
-# ── Navigation Bar (Proper alignment & uniform button boxes) ──────────────────
+# ── Navigation Bar ────────────────────────────────────────────────────────────
 def nav_bar() -> None:
     curr = st.session_state.page
+
     if st.session_state.token:
-        # Well-balanced columns with vertical_alignment='center'
-        cols = st.columns([2.0, 1.25, 1.2, 1.15, 1.15, 1.05], vertical_alignment="center")
+        # Authenticated Navbar
+        cols = st.columns([2.2, 1.25, 1.2, 1.15, 1.15, 1.05, 0.95], vertical_alignment="center")
         with cols[0]:
             st.markdown(
-                """<div class='nav-brand'>
-                    <span style='display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:#4a2545; border-radius:7px; margin-right:8px; color:#ffffff; font-size:14px; box-shadow:0 2px 6px rgba(74,37,69,0.25);'>💬</span>
+                f"""<div class='nav-brand'>
+                    <span style='display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:{"#7e3b75" if is_dark else "#4a2545"}; border-radius:7px; margin-right:8px; color:#ffffff; font-size:14px; box-shadow:0 2px 6px rgba(74,37,69,0.25);'>💬</span>
                     Mood<span style='color:#c06c84; font-weight:800;'>Mentor</span>
                 </div>""",
                 unsafe_allow_html=True,
@@ -892,29 +711,48 @@ def nav_bar() -> None:
             st.session_state.token = None
             st.session_state.user = None
             go("home")
+        mode_btn_icon = "☀️ Light" if is_dark else "🌙 Dark"
+        if cols[6].button(mode_btn_icon, key="nav_mode_toggle_auth", use_container_width=True):
+            st.session_state.dark_mode = not st.session_state.dark_mode
+            st.rerun()
     else:
-        cols = st.columns([3.0, 1.0, 1.25, 0.95, 1.05, 1.15, 1.25], vertical_alignment="center")
+        # Public Navbar
+        active_sec = st.session_state.get("home_section", "all")
+        is_home = curr == "home"
+
+        cols = st.columns([2.4, 1.15, 1.35, 1.1, 1.15, 1.15, 1.25, 0.95], vertical_alignment="center")
         with cols[0]:
             st.markdown(
-                """<div class='nav-brand'>
-                    <span style='display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:#4a2545; border-radius:7px; margin-right:8px; color:#ffffff; font-size:14px; box-shadow:0 2px 6px rgba(74,37,69,0.25);'>💬</span>
+                f"""<div class='nav-brand'>
+                    <span style='display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; background:{"#7e3b75" if is_dark else "#4a2545"}; border-radius:7px; margin-right:8px; color:#ffffff; font-size:14px; box-shadow:0 2px 6px rgba(74,37,69,0.25);'>💬</span>
                     Mood<span style='color:#c06c84; font-weight:800;'>Mentor</span>
                 </div>""",
                 unsafe_allow_html=True,
             )
-        if cols[1].button("Features", key="nav_features"):
-            go("home")
-        if cols[2].button("How It Works", key="nav_how"):
-            go("home")
-        if cols[3].button("Privacy", key="nav_privacy"):
-            go("home")
-        if cols[4].button("Dashboard", key="nav_dash_pub"):
+        if cols[1].button("Features", key="nav_features", use_container_width=True, type="primary" if (is_home and active_sec == "features") else "secondary"):
+            st.session_state.page = "home"
+            st.session_state.home_section = "features"
+            st.rerun()
+        if cols[2].button("How It Works", key="nav_how", use_container_width=True, type="primary" if (is_home and active_sec == "how") else "secondary"):
+            st.session_state.page = "home"
+            st.session_state.home_section = "how"
+            st.rerun()
+        if cols[3].button("Privacy", key="nav_privacy", use_container_width=True, type="primary" if (is_home and active_sec == "privacy") else "secondary"):
+            st.session_state.page = "home"
+            st.session_state.home_section = "privacy"
+            st.rerun()
+        if cols[4].button("Dashboard", key="nav_dash_pub", use_container_width=True):
             go("login")
-        if cols[5].button("→ Sign In", key="nav_login"):
+        if cols[5].button("→ Sign In", key="nav_login", use_container_width=True):
             go("login")
-        if cols[6].button("Get Started", key="nav_register"):
+        if cols[6].button("Get Started", key="nav_register", use_container_width=True):
             go("register")
-    st.markdown("<hr style='margin: 1.0rem 0 1.5rem 0;'>", unsafe_allow_html=True)
+        mode_btn_icon = "☀️ Light" if is_dark else "🌙 Dark"
+        if cols[7].button(mode_btn_icon, key="nav_mode_toggle", use_container_width=True):
+            st.session_state.dark_mode = not st.session_state.dark_mode
+            st.rerun()
+
+    st.markdown("<hr style='margin: 0.8rem 0 1.25rem 0;'>", unsafe_allow_html=True)
 
 
 # ── Page Registration & Routing ───────────────────────────────────────────────
@@ -947,3 +785,10 @@ if st.session_state.token and current_page == "home":
 
 render_fn = page_map.get(current_page, page_home.render)
 render_fn()
+
+# ── Floating Global Dark Mode Pill (Available Everywhere) ─────────────────────
+pill_icon = "☀️" if is_dark else "🌙"
+pill_label = f"{pill_icon} {'Light mode' if is_dark else 'Dark mode'}"
+if st.button(pill_label, key="global_dark_toggle"):
+    st.session_state.dark_mode = not st.session_state.dark_mode
+    st.rerun()
