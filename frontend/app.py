@@ -62,7 +62,7 @@ else:
     brand_primary_hover = "#63325c"
     nav_btn_bg = "#ffffff"
     nav_btn_border = "#eae5ef"
-    nav_btn_text = "#475569"
+    nav_btn_text = "#4a2545"
     card_shadow = "0 2px 8px rgba(74, 37, 69, 0.04)"
 
 
@@ -377,12 +377,9 @@ div[data-testid="stFileUploader"] section button * {{
     -webkit-text-fill-color: #ffffff !important;
 }}
 
-/* ── General Content Buttons (Forms & Action Triggers) ────────────────────── */
+/* ── Button Typography & Foundation ───────────────────────────────────────── */
 div[data-testid="stButton"] button,
 div[data-testid="stFormSubmitButton"] button {{
-    background: {brand_primary};
-    color: #ffffff;
-    border: 1.5px solid {brand_primary};
     border-radius: 8px;
     min-height: 40px;
     height: 40px;
@@ -397,16 +394,54 @@ div[data-testid="stFormSubmitButton"] button {{
     transition: all 0.15s ease-in-out;
 }}
 
-div[data-testid="stButton"] button:hover,
-div[data-testid="stFormSubmitButton"] button:hover {{
-    background: {brand_primary_hover};
-    border-color: {brand_primary_hover};
+/* Primary Buttons (Filled Brand) */
+div[data-testid="stButton"] button[kind="primary"],
+div[data-testid="stFormSubmitButton"] button {{
+    background: {brand_primary} !important;
+    border: 1.5px solid {brand_primary} !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
 }}
 
-div[data-testid="stButton"] button *,
+div[data-testid="stButton"] button[kind="primary"] *,
 div[data-testid="stFormSubmitButton"] button * {{
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
+}}
+
+div[data-testid="stButton"] button[kind="primary"]:hover,
+div[data-testid="stFormSubmitButton"] button:hover {{
+    background: {brand_primary_hover} !important;
+    border-color: {brand_primary_hover} !important;
+}}
+
+/* Secondary Buttons (Outlined / Surface) */
+div[data-testid="stButton"] button[kind="secondary"],
+div[data-testid="stButton"] button:not([kind="primary"]) {{
+    background: {nav_btn_bg} !important;
+    border: 1.5px solid {border_color} !important;
+    color: {nav_btn_text} !important;
+    -webkit-text-fill-color: {nav_btn_text} !important;
+}}
+
+div[data-testid="stButton"] button[kind="secondary"] *,
+div[data-testid="stButton"] button:not([kind="primary"]) * {{
+    color: {nav_btn_text} !important;
+    -webkit-text-fill-color: {nav_btn_text} !important;
+}}
+
+div[data-testid="stButton"] button[kind="secondary"]:hover,
+div[data-testid="stButton"] button:not([kind="primary"]):hover {{
+    background: {bg_surface_alt} !important;
+    border-color: {border_focus} !important;
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
+
+div[data-testid="stButton"] button[kind="secondary"]:hover *,
+div[data-testid="stButton"] button:not([kind="primary"]):hover * {{
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
 }}
 
 /* ── Public & Authenticated Navigation Bar (Targeted Specificity) ────────── */
@@ -426,6 +461,14 @@ div.st-key-nav_dash_pub button {{
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
 }}
 
+div.st-key-nav_features button *,
+div.st-key-nav_how button *,
+div.st-key-nav_privacy button *,
+div.st-key-nav_dash_pub button * {{
+    color: {nav_btn_text} !important;
+    -webkit-text-fill-color: {nav_btn_text} !important;
+}}
+
 div.st-key-nav_features button:hover,
 div.st-key-nav_how button:hover,
 div.st-key-nav_privacy button:hover,
@@ -436,11 +479,26 @@ div.st-key-nav_dash_pub button:hover {{
     -webkit-text-fill-color: {brand_heading} !important;
 }}
 
+div.st-key-nav_features button:hover *,
+div.st-key-nav_how button:hover *,
+div.st-key-nav_privacy button:hover *,
+div.st-key-nav_dash_pub button:hover * {{
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
+
 div.st-key-nav_features button[kind="primary"],
 div.st-key-nav_how button[kind="primary"],
 div.st-key-nav_privacy button[kind="primary"] {{
     background: {brand_primary} !important;
     border: 1.5px solid {brand_primary} !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+div.st-key-nav_features button[kind="primary"] *,
+div.st-key-nav_how button[kind="primary"] *,
+div.st-key-nav_privacy button[kind="primary"] * {{
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
 }}
@@ -456,6 +514,22 @@ div.st-key-nav_login button {{
     min-height: 38px !important;
 }}
 
+div.st-key-nav_login button * {{
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
+
+div.st-key-nav_login button:hover {{
+    background: {brand_primary} !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+div.st-key-nav_login button:hover * {{
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
 div.st-key-nav_register button {{
     background: {brand_primary} !important;
     border: 1.5px solid {brand_primary} !important;
@@ -465,6 +539,16 @@ div.st-key-nav_register button {{
     font-weight: 600 !important;
     height: 38px !important;
     min-height: 38px !important;
+}}
+
+div.st-key-nav_register button * {{
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+div.st-key-nav_register button:hover {{
+    background: {brand_primary_hover} !important;
+    border-color: {brand_primary_hover} !important;
 }}
 
 /* Authenticated Nav Items */
@@ -484,12 +568,49 @@ div.st-key-nav_logout button {{
     min-height: 38px !important;
 }}
 
+div.st-key-nav_dash button *,
+div.st-key-nav_analysis button *,
+div.st-key-nav_history button *,
+div.st-key-nav_profile button *,
+div.st-key-nav_logout button * {{
+    color: {nav_btn_text} !important;
+    -webkit-text-fill-color: {nav_btn_text} !important;
+}}
+
+div.st-key-nav_dash button:hover,
+div.st-key-nav_analysis button:hover,
+div.st-key-nav_history button:hover,
+div.st-key-nav_profile button:hover,
+div.st-key-nav_logout button:hover {{
+    background: {bg_surface_alt} !important;
+    border-color: {border_focus} !important;
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
+
+div.st-key-nav_dash button:hover *,
+div.st-key-nav_analysis button:hover *,
+div.st-key-nav_history button:hover *,
+div.st-key-nav_profile button:hover *,
+div.st-key-nav_logout button:hover * {{
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
+
 div.st-key-nav_dash button[kind="primary"],
 div.st-key-nav_analysis button[kind="primary"],
 div.st-key-nav_history button[kind="primary"],
 div.st-key-nav_profile button[kind="primary"] {{
     background: {brand_primary} !important;
     border: 1.5px solid {brand_primary} !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+div.st-key-nav_dash button[kind="primary"] *,
+div.st-key-nav_analysis button[kind="primary"] *,
+div.st-key-nav_history button[kind="primary"] *,
+div.st-key-nav_profile button[kind="primary"] * {{
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
 }}
@@ -508,39 +629,185 @@ div.st-key-nav_mode_toggle_auth button {{
     min-height: 38px !important;
 }}
 
-/* ── Floating Global Dark Mode Pill (Available Everywhere) ────────────────── */
-div.st-key-global_dark_toggle {{
-    position: fixed !important;
-    bottom: 24px !important;
-    right: 28px !important;
-    z-index: 999999 !important;
-    width: auto !important;
-}}
-
-div.st-key-global_dark_toggle button {{
-    background: {bg_surface} !important;
-    border: 1.5px solid {border_color} !important;
-    border-radius: 9999px !important;
-    padding: 7px 18px !important;
-    height: 40px !important;
-    min-height: 40px !important;
+div.st-key-nav_mode_toggle button *,
+div.st-key-nav_mode_toggle_auth button * {{
     color: {brand_heading} !important;
     -webkit-text-fill-color: {brand_heading} !important;
-    font-size: 0.88rem !important;
-    font-weight: 700 !important;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, {0.35 if is_dark else 0.12}) !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 7px !important;
-    cursor: pointer !important;
-    transition: all 0.2s ease !important;
 }}
 
-div.st-key-global_dark_toggle button:hover {{
+div.st-key-nav_mode_toggle button:hover,
+div.st-key-nav_mode_toggle_auth button:hover {{
+    background: {bg_surface_alt} !important;
     border-color: {border_focus} !important;
-    transform: translateY(-2px) !important;
-    box-shadow: 0 6px 22px rgba(0, 0, 0, {0.45 if is_dark else 0.2}) !important;
 }}
+
+/* ── Section Quick Filter Tabs (Pills) ───────────────────────────────────── */
+div.st-key-tab_sec_all button,
+div.st-key-tab_sec_feat button,
+div.st-key-tab_sec_how button,
+div.st-key-tab_sec_priv button {{
+    background: {nav_btn_bg} !important;
+    border: 1.5px solid {border_color} !important;
+    border-radius: 9999px !important;
+    color: {text_secondary} !important;
+    -webkit-text-fill-color: {text_secondary} !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+}}
+
+div.st-key-tab_sec_all button *,
+div.st-key-tab_sec_feat button *,
+div.st-key-tab_sec_how button *,
+div.st-key-tab_sec_priv button * {{
+    color: {text_secondary} !important;
+    -webkit-text-fill-color: {text_secondary} !important;
+}}
+
+div.st-key-tab_sec_all button:hover,
+div.st-key-tab_sec_feat button:hover,
+div.st-key-tab_sec_how button:hover,
+div.st-key-tab_sec_priv button:hover {{
+    background: {bg_surface_alt} !important;
+    border-color: {border_focus} !important;
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
+
+div.st-key-tab_sec_all button:hover *,
+div.st-key-tab_sec_feat button:hover *,
+div.st-key-tab_sec_how button:hover *,
+div.st-key-tab_sec_priv button:hover * {{
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
+
+div.st-key-tab_sec_all button[kind="primary"],
+div.st-key-tab_sec_feat button[kind="primary"],
+div.st-key-tab_sec_how button[kind="primary"],
+div.st-key-tab_sec_priv button[kind="primary"] {{
+    background: {brand_primary} !important;
+    border: 1.5px solid {brand_primary} !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+div.st-key-tab_sec_all button[kind="primary"] *,
+div.st-key-tab_sec_feat button[kind="primary"] *,
+div.st-key-tab_sec_how button[kind="primary"] *,
+div.st-key-tab_sec_priv button[kind="primary"] * {{
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+/* ── Hero Call-To-Action Buttons ─────────────────────────────────────────── */
+div.st-key-hero_btn_register button {{
+    background: {brand_primary} !important;
+    border: 1.5px solid {brand_primary} !important;
+    border-radius: 8px !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-weight: 600 !important;
+    height: 40px !important;
+}}
+
+div.st-key-hero_btn_register button * {{
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+div.st-key-hero_btn_register button:hover {{
+    background: {brand_primary_hover} !important;
+    border-color: {brand_primary_hover} !important;
+}}
+
+div.st-key-hero_btn_login button {{
+    background: {nav_btn_bg} !important;
+    border: 1.5px solid {brand_primary} !important;
+    border-radius: 8px !important;
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+    font-weight: 600 !important;
+    height: 40px !important;
+}}
+
+div.st-key-hero_btn_login button * {{
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
+
+div.st-key-hero_btn_login button:hover {{
+    background: {brand_primary} !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+div.st-key-hero_btn_login button:hover * {{
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+/* Analysis & Recommendation Action Buttons */
+div.st-key-btn_run_text_analysis button,
+div.st-key-btn_run_file_analysis button {{
+    background: {brand_primary} !important;
+    border: 1.5px solid {brand_primary} !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-weight: 600 !important;
+    height: 42px !important;
+}}
+
+div.st-key-btn_run_text_analysis button *,
+div.st-key-btn_run_file_analysis button * {{
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+div.st-key-btn_run_text_analysis button:hover,
+div.st-key-btn_run_file_analysis button:hover {{
+    background: {brand_primary_hover} !important;
+    border-color: {brand_primary_hover} !important;
+}}
+
+div.st-key-btn_clear_analysis_results button {{
+    background: {nav_btn_bg} !important;
+    border: 1.5px solid {border_color} !important;
+    color: {text_secondary} !important;
+    -webkit-text-fill-color: {text_secondary} !important;
+}}
+
+div.st-key-btn_clear_analysis_results button * {{
+    color: {text_secondary} !important;
+    -webkit-text-fill-color: {text_secondary} !important;
+}}
+
+div[class*="st-key-btn_accept"] button {{
+    background: {'#162e20' if is_dark else '#eef7ed'} !important;
+    border: 1.5px solid {'#22543d' if is_dark else '#c7e9c0'} !important;
+    color: {'#86efac' if is_dark else '#2d6a4f'} !important;
+    -webkit-text-fill-color: {'#86efac' if is_dark else '#2d6a4f'} !important;
+}}
+
+div[class*="st-key-btn_accept"] button * {{
+    color: {'#86efac' if is_dark else '#2d6a4f'} !important;
+    -webkit-text-fill-color: {'#86efac' if is_dark else '#2d6a4f'} !important;
+}}
+
+div[class*="st-key-btn_reject"] button {{
+    background: {'#211e29' if is_dark else '#f8f9fa'} !important;
+    border: 1.5px solid {'#3b364a' if is_dark else '#e2e8f0'} !important;
+    color: {'#94a3b8' if is_dark else '#64748b'} !important;
+    -webkit-text-fill-color: {'#94a3b8' if is_dark else '#64748b'} !important;
+}}
+
+div[class*="st-key-btn_reject"] button * {{
+    color: {'#94a3b8' if is_dark else '#64748b'} !important;
+    -webkit-text-fill-color: {'#94a3b8' if is_dark else '#64748b'} !important;
+}}
+
+
 
 /* ── Emotion Pills ────────────────────────────────────────────────────────── */
 .emotion-pill {{
@@ -786,9 +1053,4 @@ if st.session_state.token and current_page == "home":
 render_fn = page_map.get(current_page, page_home.render)
 render_fn()
 
-# ── Floating Global Dark Mode Pill (Available Everywhere) ─────────────────────
-pill_icon = "☀️" if is_dark else "🌙"
-pill_label = f"{pill_icon} {'Light mode' if is_dark else 'Dark mode'}"
-if st.button(pill_label, key="global_dark_toggle"):
-    st.session_state.dark_mode = not st.session_state.dark_mode
-    st.rerun()
+

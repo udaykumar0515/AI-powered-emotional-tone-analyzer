@@ -65,7 +65,7 @@ def render() -> None:
 
     # ── Section 1: Platform Capabilities & Features ───────────────────────────
     if active_section in ("all", "features"):
-        st.markdown("<h3 style='color: #4a2545; margin-bottom: 0.5rem;'>🎭 Platform Capabilities & Deep NLP</h3>", unsafe_allow_html=True)
+        st.markdown("<h3 style='margin-bottom: 0.5rem;'>🎭 Platform Capabilities & Deep NLP</h3>", unsafe_allow_html=True)
         st.caption("Advanced multi-class neural emotion classification paired with evidence-based guidance.")
 
         fcol1, fcol2 = st.columns(2)
@@ -131,7 +131,7 @@ def render() -> None:
 
     # ── Section 2: How It Works ───────────────────────────────────────────────
     if active_section in ("all", "how"):
-        st.markdown("<h3 style='color: #4a2545; margin-bottom: 0.5rem;'>⚙️ How MoodMentor Works</h3>", unsafe_allow_html=True)
+        st.markdown("<h3 style='margin-bottom: 0.5rem;'>⚙️ How MoodMentor Works</h3>", unsafe_allow_html=True)
         st.caption("A private, 3-step loop from emotional expression to actionable habits.")
 
         wcol1, wcol2, wcol3 = st.columns(3)
@@ -182,7 +182,7 @@ def render() -> None:
 
     # ── Section 3: Privacy, Trust & Responsible AI ────────────────────────────
     if active_section in ("all", "privacy"):
-        st.markdown("<h3 style='color: #4a2545; margin-bottom: 0.5rem;'>🛡️ Privacy, Ethics & Responsible AI</h3>", unsafe_allow_html=True)
+        st.markdown("<h3 style='margin-bottom: 0.5rem;'>🛡️ Privacy, Ethics & Responsible AI</h3>", unsafe_allow_html=True)
         st.caption("Enterprise-grade security standards and ethical boundaries built into every interaction.")
 
         pcol1, pcol2 = st.columns(2)
