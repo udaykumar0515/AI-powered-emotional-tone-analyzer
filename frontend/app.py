@@ -445,6 +445,7 @@ div[data-testid="stButton"] button:not([kind="primary"]):hover * {{
 }}
 
 /* ── Public & Authenticated Navigation Bar (Targeted Specificity) ────────── */
+div.st-key-nav_home button,
 div.st-key-nav_features button,
 div.st-key-nav_how button,
 div.st-key-nav_privacy button,
@@ -461,6 +462,7 @@ div.st-key-nav_dash_pub button {{
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
 }}
 
+div.st-key-nav_home button *,
 div.st-key-nav_features button *,
 div.st-key-nav_how button *,
 div.st-key-nav_privacy button *,
@@ -469,6 +471,7 @@ div.st-key-nav_dash_pub button * {{
     -webkit-text-fill-color: {nav_btn_text} !important;
 }}
 
+div.st-key-nav_home button:hover,
 div.st-key-nav_features button:hover,
 div.st-key-nav_how button:hover,
 div.st-key-nav_privacy button:hover,
@@ -479,6 +482,7 @@ div.st-key-nav_dash_pub button:hover {{
     -webkit-text-fill-color: {brand_heading} !important;
 }}
 
+div.st-key-nav_home button:hover *,
 div.st-key-nav_features button:hover *,
 div.st-key-nav_how button:hover *,
 div.st-key-nav_privacy button:hover *,
@@ -487,6 +491,7 @@ div.st-key-nav_dash_pub button:hover * {{
     -webkit-text-fill-color: {brand_heading} !important;
 }}
 
+div.st-key-nav_home button[kind="primary"],
 div.st-key-nav_features button[kind="primary"],
 div.st-key-nav_how button[kind="primary"],
 div.st-key-nav_privacy button[kind="primary"] {{
@@ -496,6 +501,7 @@ div.st-key-nav_privacy button[kind="primary"] {{
     -webkit-text-fill-color: #ffffff !important;
 }}
 
+div.st-key-nav_home button[kind="primary"] *,
 div.st-key-nav_features button[kind="primary"] *,
 div.st-key-nav_how button[kind="primary"] *,
 div.st-key-nav_privacy button[kind="primary"] * {{
@@ -987,7 +993,7 @@ def nav_bar() -> None:
         active_sec = st.session_state.get("home_section", "all")
         is_home = curr == "home"
 
-        cols = st.columns([2.6, 1.25, 1.45, 1.2, 1.25, 1.35, 1.0], vertical_alignment="center")
+        cols = st.columns([2.4, 1.05, 1.15, 1.35, 1.1, 1.15, 1.25, 0.95], vertical_alignment="center")
         with cols[0]:
             st.markdown(
                 f"""<div class='nav-brand'>
@@ -996,24 +1002,28 @@ def nav_bar() -> None:
                 </div>""",
                 unsafe_allow_html=True,
             )
-        if cols[1].button("Features", key="nav_features", use_container_width=True, type="primary" if (is_home and active_sec == "features") else "secondary"):
+        if cols[1].button("Home", key="nav_home", use_container_width=True, type="primary" if (is_home and active_sec == "all") else "secondary"):
+            st.session_state.page = "home"
+            st.session_state.home_section = "all"
+            st.rerun()
+        if cols[2].button("Features", key="nav_features", use_container_width=True, type="primary" if (is_home and active_sec == "features") else "secondary"):
             st.session_state.page = "home"
             st.session_state.home_section = "all" if active_sec == "features" else "features"
             st.rerun()
-        if cols[2].button("How It Works", key="nav_how", use_container_width=True, type="primary" if (is_home and active_sec == "how") else "secondary"):
+        if cols[3].button("How It Works", key="nav_how", use_container_width=True, type="primary" if (is_home and active_sec == "how") else "secondary"):
             st.session_state.page = "home"
             st.session_state.home_section = "all" if active_sec == "how" else "how"
             st.rerun()
-        if cols[3].button("Privacy", key="nav_privacy", use_container_width=True, type="primary" if (is_home and active_sec == "privacy") else "secondary"):
+        if cols[4].button("Privacy", key="nav_privacy", use_container_width=True, type="primary" if (is_home and active_sec == "privacy") else "secondary"):
             st.session_state.page = "home"
             st.session_state.home_section = "all" if active_sec == "privacy" else "privacy"
             st.rerun()
-        if cols[4].button("→ Sign In", key="nav_login", use_container_width=True):
+        if cols[5].button("→ Sign In", key="nav_login", use_container_width=True):
             go("login")
-        if cols[5].button("Get Started", key="nav_register", use_container_width=True):
+        if cols[6].button("Get Started", key="nav_register", use_container_width=True):
             go("register")
         mode_btn_icon = "☀️ Light" if is_dark else "🌙 Dark"
-        if cols[6].button(mode_btn_icon, key="nav_mode_toggle", use_container_width=True):
+        if cols[7].button(mode_btn_icon, key="nav_mode_toggle", use_container_width=True):
             st.session_state.dark_mode = not st.session_state.dark_mode
             st.rerun()
 
