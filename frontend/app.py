@@ -987,7 +987,7 @@ def nav_bar() -> None:
         active_sec = st.session_state.get("home_section", "all")
         is_home = curr == "home"
 
-        cols = st.columns([2.4, 1.15, 1.35, 1.1, 1.15, 1.15, 1.25, 0.95], vertical_alignment="center")
+        cols = st.columns([2.6, 1.25, 1.45, 1.2, 1.25, 1.35, 1.0], vertical_alignment="center")
         with cols[0]:
             st.markdown(
                 f"""<div class='nav-brand'>
@@ -1008,14 +1008,12 @@ def nav_bar() -> None:
             st.session_state.page = "home"
             st.session_state.home_section = "all" if active_sec == "privacy" else "privacy"
             st.rerun()
-        if cols[4].button("Dashboard", key="nav_dash_pub", use_container_width=True):
+        if cols[4].button("→ Sign In", key="nav_login", use_container_width=True):
             go("login")
-        if cols[5].button("→ Sign In", key="nav_login", use_container_width=True):
-            go("login")
-        if cols[6].button("Get Started", key="nav_register", use_container_width=True):
+        if cols[5].button("Get Started", key="nav_register", use_container_width=True):
             go("register")
         mode_btn_icon = "☀️ Light" if is_dark else "🌙 Dark"
-        if cols[7].button(mode_btn_icon, key="nav_mode_toggle", use_container_width=True):
+        if cols[6].button(mode_btn_icon, key="nav_mode_toggle", use_container_width=True):
             st.session_state.dark_mode = not st.session_state.dark_mode
             st.rerun()
 

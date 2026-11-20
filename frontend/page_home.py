@@ -10,9 +10,10 @@ def render() -> None:
     # Read active section filter from session state
     active_section = st.session_state.get("home_section", "all")
 
-    # ── Hero Section ──────────────────────────────────────────────────────────
-    st.markdown(
-        """
+    # ── Hero Section (Only shown on overview / all) ───────────────────────────
+    if active_section == "all":
+        st.markdown(
+            """
 <div class="hero-card">
     <div style="display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 9999px; background: rgba(192, 108, 132, 0.12); color: #c06c84; font-size: 0.85rem; font-weight: 700; margin-bottom: 12px;">
         💬 AI-Powered Emotional Tone & Wellness Platform
@@ -24,10 +25,9 @@ def render() -> None:
     </p>
 </div>
 """,
-        unsafe_allow_html=True,
-    )
-
-    st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
+            unsafe_allow_html=True,
+        )
+        st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
 
     # ── Section 1: Platform Capabilities & Features ───────────────────────────
     if active_section in ("all", "features"):
