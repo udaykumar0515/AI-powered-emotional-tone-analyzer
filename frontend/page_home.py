@@ -27,41 +27,7 @@ def render() -> None:
         unsafe_allow_html=True,
     )
 
-    # Hero Quick Action CTAs
-    h_col1, h_col2, h_col3 = st.columns([1.5, 1.2, 1.5])
-    with h_col2:
-        btn_c1, btn_c2 = st.columns(2)
-        with btn_c1:
-            if st.button("Get Started", key="hero_btn_register", use_container_width=True):
-                st.session_state.page = "register"
-                st.rerun()
-        with btn_c2:
-            if st.button("→ Sign In", key="hero_btn_login", use_container_width=True):
-                st.session_state.page = "login"
-                st.rerun()
-
     st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
-
-    # Section Navigation Tabs / Quick Filter Pills
-    p_col1, p_col2, p_col3, p_col4 = st.columns(4)
-    with p_col1:
-        if st.button("🌟 All Highlights", key="tab_sec_all", use_container_width=True, type="primary" if active_section == "all" else "secondary"):
-            st.session_state.home_section = "all"
-            st.rerun()
-    with p_col2:
-        if st.button("🎭 Platform Features", key="tab_sec_feat", use_container_width=True, type="primary" if active_section == "features" else "secondary"):
-            st.session_state.home_section = "features"
-            st.rerun()
-    with p_col3:
-        if st.button("⚙️ How It Works", key="tab_sec_how", use_container_width=True, type="primary" if active_section == "how" else "secondary"):
-            st.session_state.home_section = "how"
-            st.rerun()
-    with p_col4:
-        if st.button("🛡️ Privacy & Trust", key="tab_sec_priv", use_container_width=True, type="primary" if active_section == "privacy" else "secondary"):
-            st.session_state.home_section = "privacy"
-            st.rerun()
-
-    st.markdown("<div style='height: 1.25rem;'></div>", unsafe_allow_html=True)
 
     # ── Section 1: Platform Capabilities & Features ───────────────────────────
     if active_section in ("all", "features"):

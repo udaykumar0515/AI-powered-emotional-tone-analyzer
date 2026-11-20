@@ -998,15 +998,15 @@ def nav_bar() -> None:
             )
         if cols[1].button("Features", key="nav_features", use_container_width=True, type="primary" if (is_home and active_sec == "features") else "secondary"):
             st.session_state.page = "home"
-            st.session_state.home_section = "features"
+            st.session_state.home_section = "all" if active_sec == "features" else "features"
             st.rerun()
         if cols[2].button("How It Works", key="nav_how", use_container_width=True, type="primary" if (is_home and active_sec == "how") else "secondary"):
             st.session_state.page = "home"
-            st.session_state.home_section = "how"
+            st.session_state.home_section = "all" if active_sec == "how" else "how"
             st.rerun()
         if cols[3].button("Privacy", key="nav_privacy", use_container_width=True, type="primary" if (is_home and active_sec == "privacy") else "secondary"):
             st.session_state.page = "home"
-            st.session_state.home_section = "privacy"
+            st.session_state.home_section = "all" if active_sec == "privacy" else "privacy"
             st.rerun()
         if cols[4].button("Dashboard", key="nav_dash_pub", use_container_width=True):
             go("login")
