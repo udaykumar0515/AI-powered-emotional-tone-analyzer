@@ -189,6 +189,14 @@ def get_recommendation_analytics(token: str) -> dict:
     )
 
 
+def get_user_habits(token: str) -> dict:
+    return _request(
+        "GET",
+        f"{BASE_URL}/recommendations/habits",
+        headers=_headers(token),
+    )
+
+
 # ── Health ────────────────────────────────────────────────────────────────────
 
 def health() -> bool:

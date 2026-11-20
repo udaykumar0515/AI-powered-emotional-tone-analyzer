@@ -211,3 +211,14 @@ def test_feedback_submission_and_analytics(client: TestClient):
     assert adata2["total_decided"] == 5
     assert adata2["acceptance_rate"] == 80.0
     assert adata2["target_met"] is True
+
+    # Verify GET /recommendations/habits returns the 4 accepted habits
+    res_habits = client.get("/recommendations/habits", headers=headers)
+    assert res_habits.status_code == 200
+    hdata = res_habits.json()
+    assert hdata["total"] == 4
+    assert len(hdata["habits"]) == 4
+    for h in hdata["habits"]:
+        assert h["status"] == "accepted"
+        assert "title" in h
+        assert "action_step" in h

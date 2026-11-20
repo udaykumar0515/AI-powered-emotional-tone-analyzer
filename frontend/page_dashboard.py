@@ -5,6 +5,7 @@ page_dashboard.py – Authenticated post-login wellness dashboard for Milestone 
 from collections import Counter
 import streamlit as st
 from frontend import api_client
+from frontend.theme import get_current_theme
 
 _EMO_THEMES = {
     "joy": {"fill": "#2d6a4f", "track": "#eef7ed", "border": "#c7e9c0"},
@@ -36,6 +37,7 @@ def render() -> None:
     if not _require_auth():
         return
 
+    t = get_current_theme()
     user = st.session_state.user or {}
     user_name = user.get("name", "there")
 
@@ -43,8 +45,8 @@ def render() -> None:
     _render_html(
         f"""
 <div class="welcome-card">
-    <h2 style="margin: 0; color: #4a2545;">Welcome back, {user_name}</h2>
-    <p style="margin: 6px 0 0 0; color: #5a5f73; font-size: 0.98rem;">
+    <h2 style="margin: 0; color: {t['heading_color']};">Welcome back, {user_name}</h2>
+    <p style="margin: 6px 0 0 0; color: {t['text_secondary']}; font-size: 0.98rem;">
         Your personal emotional tone, wellness habits & recommendation analytics dashboard.
     </p>
 </div>
@@ -62,7 +64,7 @@ def render() -> None:
         history_items = h_data.get("items", [])
         total_count = h_data.get("total", len(history_items))
 
-    # 2. Fetch Recommendation Analytics (Milestone 3)
+    # 2. Fetch Recommendation Analytics & User Habits
     resp_analytics = api_client.get_recommendation_analytics(token)
     analytics_data = resp_analytics.get("data", {}) if resp_analytics.get("status_code") == 200 else {}
     accepted_count = analytics_data.get("accepted_count", 0)
@@ -70,6 +72,9 @@ def render() -> None:
     total_decided = analytics_data.get("total_decided", 0)
     acceptance_rate = analytics_data.get("acceptance_rate", 0.0)
     target_met = analytics_data.get("target_met", False)
+
+    resp_habits = api_client.get_user_habits(token)
+    accepted_habits = resp_habits.get("data", {}).get("habits", []) if resp_habits.get("status_code") == 200 else []
 
     # Calculate Top Detected Tone
     top_emotion = "—"
@@ -141,12 +146,12 @@ def render() -> None:
             for emo in ["joy", "neutral", "sadness", "anger", "fear", "surprise"]:
                 cnt = emotion_counts.get(emo, 0)
                 pct = int((cnt / total_emos) * 100)
-                theme = _EMO_THEMES.get(emo, {"fill": "#4a2545", "track": "#ede7f1", "border": "#dfd3e7"})
+                theme = t["emo_themes"].get(emo, {"fill": "#4a2545", "track": "#ede7f1", "border": "#dfd3e7"})
                 _render_html(
                     f"""
 <div style="margin-bottom: 10px;">
     <div style="display: flex; justify-content: space-between; margin-bottom: 3px; font-size: 0.88rem;">
-        <span style="font-weight: 600; color: #2b2d42;">{emo.capitalize()}</span>
+        <span style="font-weight: 600; color: {t['text_primary']};">{emo.capitalize()}</span>
         <span style="font-weight: 700; color: {theme['fill']};">{cnt} ({pct}%)</span>
     </div>
     <div style="background-color: {theme['track']}; border: 1px solid {theme['border']}; border-radius: 5px; height: 8px; width: 100%; overflow: hidden;">
@@ -168,10 +173,10 @@ def render() -> None:
 
         if not history_items:
             _render_html(
-                """
+                f"""
 <div class="empty-card">
-    <h4 style="margin: 0; color: #4a2545;">No analysis records yet</h4>
-    <p style="margin: 8px 0 16px 0; color: #6b7280; font-size: 0.95rem;">
+    <h4 style="margin: 0; color: {t['title_color']};">No analysis records yet</h4>
+    <p style="margin: 8px 0 16px 0; color: {t['text_muted']}; font-size: 0.95rem;">
         Reflect on your written messages, journals, or feedback to uncover emotional nuances and trends.
     </p>
 </div>
@@ -197,9 +202,9 @@ def render() -> None:
 <div class="history-item-card">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
         <span class="emotion-pill emotion-{dom.lower()}">{dom}</span>
-        <span style="font-size: 0.8rem; color: #8c8fa1;">{created} • {source}</span>
+        <span style="font-size: 0.8rem; color: {t['text_muted']};">{created} • {source}</span>
     </div>
-    <div style="color: #2d3142; font-size: 0.92rem; line-height: 1.4;">
+    <div style="color: {t['text_primary']}; font-size: 0.92rem; line-height: 1.4;">
         "{text_preview}"
     </div>
 </div>
@@ -209,6 +214,61 @@ def render() -> None:
             if st.button("View full analysis history →", key="btn_dash_view_history"):
                 st.session_state.page = "history"
                 st.rerun()
+
+    # ── My Mindful Habits & Active Practices ──────────────────────────────────
+    st.markdown("<hr style='margin: 1.75rem 0 1.25rem 0;'>", unsafe_allow_html=True)
+
+    h_col1, h_col2 = st.columns([2, 1], vertical_alignment="center")
+    with h_col1:
+        st.markdown("### 🌱 My Mindful Habits & Active Practices")
+        st.caption("Evidence-based micro-actions you've accepted from your reflection analyses.")
+    with h_col2:
+        if accepted_habits:
+            st.markdown(
+                f"<div style='text-align: right;'><span class='status-badge-accepted'>✓ {len(accepted_habits)} Active Practice{'s' if len(accepted_habits) != 1 else ''}</span></div>",
+                unsafe_allow_html=True,
+            )
+
+    if not accepted_habits:
+        _render_html(
+            f"""
+<div class="empty-card">
+    <h4 style="margin: 0; color: {t['title_color']};">No habits added yet</h4>
+    <p style="margin: 8px 0 14px 0; color: {t['text_muted']}; font-size: 0.92rem;">
+        When you analyze reflections in the Analysis tab, click <strong>"✓ I'll try this"</strong> on any wellness suggestion to save it here in your daily habits toolkit.
+    </p>
+</div>
+"""
+        )
+        if st.button("Discover habits in Analysis →", key="btn_habits_to_analysis"):
+            st.session_state.page = "analysis"
+            st.rerun()
+    else:
+        grid_cols = st.columns(2)
+        for h_idx, habit in enumerate(accepted_habits):
+            with grid_cols[h_idx % 2]:
+                h_title = habit.get("title", "Mindful Practice")
+                h_cat = habit.get("category", "Wellness")
+                h_action = habit.get("action_step", "")
+                h_desc = habit.get("description", "")
+                h_date = habit.get("accepted_at", "")[:10]
+                date_str = f"Added {h_date}" if h_date else "Active Practice"
+
+                _render_html(
+                    f"""
+<div class="recommendation-card" style="margin-bottom: 1rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <span class="rec-category-badge">{h_cat}</span>
+        <span style="font-size: 0.78rem; color: {t['text_muted']};">{date_str}</span>
+    </div>
+    <div style="font-size: 1.05rem; font-weight: 700; color: {t['title_color']}; margin-bottom: 4px;">{h_title}</div>
+    <div style="color: {t['desc_color']}; font-size: 0.90rem; line-height: 1.45; margin-bottom: 8px;">{h_desc}</div>
+    <div class="action-callout" style="margin: 0.5rem 0 0 0;">
+        <strong>👉 Daily Action Step:</strong> {h_action}
+    </div>
+</div>
+"""
+                )
 
     st.markdown("<hr style='margin: 2rem 0;'>", unsafe_allow_html=True)
     st.caption(

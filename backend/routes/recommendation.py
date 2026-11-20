@@ -234,3 +234,43 @@ def get_analytics_endpoint(
         dominant_emotion_distribution=emotion_dist,
     )
 
+
+@router.get(
+    "/recommendations/habits",
+    summary="Get user's accepted mindful habits and wellness practices",
+)
+def get_user_habits_endpoint(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Retrieve all recommendations that the user has marked as 'accepted' ('✓ I'll try this').
+    """
+    records = (
+        db.query(RecommendationFeedback)
+        .filter(
+            RecommendationFeedback.user_id == current_user.id,
+            RecommendationFeedback.status == "accepted",
+        )
+        .order_by(RecommendationFeedback.updated_at.desc())
+        .all()
+    )
+
+    habits = [
+        {
+            "id": r.id,
+            "analysis_id": r.analysis_id,
+            "suggestion_id": r.suggestion_id,
+            "title": r.suggestion_title,
+            "description": r.suggestion_text,
+            "category": r.category,
+            "emotion_trigger": r.emotion_trigger,
+            "action_step": r.action_step,
+            "status": r.status,
+            "accepted_at": r.updated_at.isoformat() if r.updated_at else None,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+        }
+        for r in records
+    ]
+    return {"total": len(habits), "habits": habits}
+

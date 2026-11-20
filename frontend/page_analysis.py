@@ -7,6 +7,7 @@ import io
 from datetime import datetime, timezone
 import streamlit as st
 from frontend import api_client
+from frontend.theme import get_current_theme
 
 _EMO_THEMES = {
     "joy": {"fill": "#2d6a4f", "track": "#eef7ed", "border": "#c7e9c0"},
@@ -35,11 +36,13 @@ def _render_html(html: str) -> None:
 
 
 def _render_emotion_bars(emotions: dict) -> None:
+    t = get_current_theme()
+    emo_themes = t["emo_themes"]
     html_parts = []
     for emo, score in emotions.items():
         if emo.lower() == "love":
             continue
-        theme = _EMO_THEMES.get(
+        theme = emo_themes.get(
             emo.lower(), {"fill": "#2d6a4f", "track": "#eef7ed", "border": "#c7e9c0"}
         )
         pct = max(0, min(100, int(score * 100)))
@@ -47,7 +50,7 @@ def _render_emotion_bars(emotions: dict) -> None:
             f"""
 <div style="margin-bottom: 12px;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 0.88rem;">
-        <span style="font-weight: 600; color: #2b2d42;">{emo.capitalize()}</span>
+        <span style="font-weight: 600; color: {t['text_primary']};">{emo.capitalize()}</span>
         <span style="font-weight: 700; color: {theme['fill']};">{pct}%</span>
     </div>
     <div style="background-color: {theme['track']}; border: 1px solid {theme['border']}; border-radius: 6px; height: 10px; width: 100%; overflow: hidden;">
@@ -62,35 +65,36 @@ def _render_emotion_bars(emotions: dict) -> None:
 def _render_baseline_card(
     label: str, compound: float, pos: float, neg: float, neu: float
 ) -> None:
+    t = get_current_theme()
     pill_cls = f"sentiment-{label.lower()}"
     comp_color = (
-        "#2d6a4f"
+        t["comp_pos"]
         if compound >= 0.05
-        else ("#b91c1c" if compound <= -0.05 else "#4a2545")
+        else (t["comp_neg"] if compound <= -0.05 else t["comp_neu"])
     )
     html = f"""
     <div class="baseline-card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <span style="font-size: 0.82rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">VADER Polarity</span>
+            <span style="font-size: 0.82rem; font-weight: 600; color: {t['text_secondary']}; text-transform: uppercase; letter-spacing: 0.05em;">VADER Polarity</span>
             <span class="sentiment-pill {pill_cls}">{label}</span>
         </div>
-        <div style="background-color: #faf8f5; border: 1px solid #ebe5df; border-radius: 8px; padding: 14px 10px; text-align: center; margin-bottom: 12px;">
-            <div style="font-size: 0.78rem; font-weight: 600; text-transform: uppercase; color: #6b7280; letter-spacing: 0.05em;">Compound Score</div>
+        <div style="background-color: {t['box_bg']}; border: 1px solid {t['box_border']}; border-radius: 8px; padding: 14px 10px; text-align: center; margin-bottom: 12px;">
+            <div style="font-size: 0.78rem; font-weight: 600; text-transform: uppercase; color: {t['text_muted']}; letter-spacing: 0.05em;">Compound Score</div>
             <div style="font-size: 2.1rem; font-weight: 800; color: {comp_color}; margin: 2px 0;">{compound:+.4f}</div>
-            <div style="font-size: 0.75rem; color: #8c8fa1;">Range: -1.0 (most negative) to +1.0 (most positive)</div>
+            <div style="font-size: 0.75rem; color: {t['text_muted']};">Range: -1.0 (most negative) to +1.0 (most positive)</div>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center;">
-            <div style="background-color: #f7faf8; border: 1px solid #e1ebe3; border-radius: 6px; padding: 8px 4px;">
-                <div style="font-size: 0.72rem; font-weight: 600; color: #6b7280; text-transform: uppercase;">Positive</div>
-                <div style="font-size: 1.15rem; font-weight: 700; color: #2d6a4f; margin-top: 2px;">{pos:.2f}</div>
+            <div style="background-color: {t['pos_bg']}; border: 1px solid {t['pos_border']}; border-radius: 6px; padding: 8px 4px;">
+                <div style="font-size: 0.72rem; font-weight: 600; color: {t['text_muted']}; text-transform: uppercase;">Positive</div>
+                <div style="font-size: 1.15rem; font-weight: 700; color: {t['pos_text']}; margin-top: 2px;">{pos:.2f}</div>
             </div>
-            <div style="background-color: #fdf7f7; border: 1px solid #fae3e3; border-radius: 6px; padding: 8px 4px;">
-                <div style="font-size: 0.72rem; font-weight: 600; color: #6b7280; text-transform: uppercase;">Negative</div>
-                <div style="font-size: 1.15rem; font-weight: 700; color: #b91c1c; margin-top: 2px;">{neg:.2f}</div>
+            <div style="background-color: {t['neg_bg']}; border: 1px solid {t['neg_border']}; border-radius: 6px; padding: 8px 4px;">
+                <div style="font-size: 0.72rem; font-weight: 600; color: {t['text_muted']}; text-transform: uppercase;">Negative</div>
+                <div style="font-size: 1.15rem; font-weight: 700; color: {t['neg_text']}; margin-top: 2px;">{neg:.2f}</div>
             </div>
-            <div style="background-color: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px; padding: 8px 4px;">
-                <div style="font-size: 0.72rem; font-weight: 600; color: #6b7280; text-transform: uppercase;">Neutral</div>
-                <div style="font-size: 1.15rem; font-weight: 700; color: #4b5563; margin-top: 2px;">{neu:.2f}</div>
+            <div style="background-color: {t['neu_bg']}; border: 1px solid {t['neu_border']}; border-radius: 6px; padding: 8px 4px;">
+                <div style="font-size: 0.72rem; font-weight: 600; color: {t['text_muted']}; text-transform: uppercase;">Neutral</div>
+                <div style="font-size: 1.15rem; font-weight: 700; color: {t['neu_text']}; margin-top: 2px;">{neu:.2f}</div>
             </div>
         </div>
     </div>
@@ -99,6 +103,7 @@ def _render_baseline_card(
 
 
 def _render_results(data: dict) -> None:
+    t = get_current_theme()
     results = data.get("results", [])
     summary = data.get("summary", {})
 
@@ -152,9 +157,9 @@ def _render_results(data: dict) -> None:
             _render_html(
                 f"""
 <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 8px;">
-    <span style="font-size: 0.88rem; color: #6b7280; font-weight: 600;">Dominant Tone:</span>
+    <span style="font-size: 0.88rem; color: {t['text_secondary']}; font-weight: 600;">Dominant Tone:</span>
     <span class="emotion-pill emotion-{dom.lower()}">{dom}</span>
-    <span style="font-size: 0.88rem; color: #6b7280; font-weight: 600; margin-left: 12px;">Baseline Polarity:</span>
+    <span style="font-size: 0.88rem; color: {t['text_secondary']}; font-weight: 600; margin-left: 12px;">Baseline Polarity:</span>
     <span class="sentiment-pill sentiment-{label.lower()}">{label}</span>
 </div>
 """
@@ -189,11 +194,11 @@ def _render_results(data: dict) -> None:
 
             if history_id:
                 _render_html(
-                    f"<div style='font-size: 0.82rem; color: #4a2545; margin-top: 8px; font-weight: 600;'>"
+                    f"<div style='font-size: 0.82rem; color: {t['history_id_color']}; margin-top: 8px; font-weight: 600;'>"
                     f"✓ Saved to your Analysis History (ID: #{history_id})</div>"
                 )
 
-            # Milestone 3: Curated Wellness Suggestions with Feedback
+            # Curated Wellness Suggestions with Feedback
             _render_recommendations(r, idx)
 
             st.caption(
@@ -204,6 +209,7 @@ def _render_results(data: dict) -> None:
 
 def _render_recommendations(result: dict, item_idx: int) -> None:
     """Render curated wellness recommendations with interactive Accept and Reject actions."""
+    t = get_current_theme()
     history_id = result.get("saved_history_id")
     dom = result.get("dominant_emotion", "neutral")
     emotions = result.get("emotions", {})
@@ -257,12 +263,17 @@ def _render_recommendations(result: dict, item_idx: int) -> None:
 <span class="rec-category-badge">{category}</span>
 <div>{badge_html}</div>
 </div>
-<div style="font-size: 1.05rem; font-weight: 700; color: #4a2545; margin-bottom: 4px;">{title}</div>
-<div style="color: #4a4e69; font-size: 0.92rem; line-height: 1.5; margin-bottom: 8px;">{desc}</div>
+<div style="font-size: 1.05rem; font-weight: 700; color: {t['title_color']}; margin-bottom: 4px;">{title}</div>
+<div style="color: {t['desc_color']}; font-size: 0.92rem; line-height: 1.5; margin-bottom: 8px;">{desc}</div>
 <div class="action-callout"><strong>👉 Action Step:</strong> {action}</div>
 </div>
 """
         _render_html(card_html)
+
+        if current_status == "accepted":
+            if st.button("🌱 View in Dashboard Habits →", key=f"btn_view_habits_{rec_id}_{item_idx}"):
+                st.session_state.page = "dashboard"
+                st.rerun()
 
         if current_status == "pending" and rec_id:
             bcol1, bcol2, _ = st.columns([1.1, 1.1, 2.8])
