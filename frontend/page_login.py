@@ -12,109 +12,150 @@ def render() -> None:
         st.session_state.page = "dashboard"
         st.rerun()
 
-    # Scoped card CSS matching reference design with signature warm brown/plum #4a2545
+    is_dark = bool(st.session_state.get("dark_mode", False))
+
+    if is_dark:
+        form_bg = "#1c1827"
+        form_border = "#362e45"
+        form_shadow = "0 10px 25px -5px rgba(0, 0, 0, 0.45), 0 8px 10px -6px rgba(0, 0, 0, 0.3)"
+        badge_bg = "#2b1f36"
+        badge_border = "#4a345e"
+        heading_color = "#f5e6f3"
+        sub_color = "#a098ad"
+        label_color = "#e2b4d8"
+        input_bg = "#221d30"
+        input_border = "#362e45"
+        input_text = "#f3ecf6"
+        focus_border = "#c06c84"
+        btn_bg = "#7e3b75"
+        btn_hover = "#96478c"
+        link_color = "#c06c84"
+        link_hover = "#e2b4d8"
+        footer_text = "#a098ad"
+    else:
+        form_bg = "#ffffff"
+        form_border = "#e8e2dc"
+        form_shadow = "0 10px 25px -5px rgba(74, 37, 69, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02)"
+        badge_bg = "#f6f2f8"
+        badge_border = "#e2d8e6"
+        heading_color = "#4a2545"
+        sub_color = "#64748b"
+        label_color = "#4a2545"
+        input_bg = "#ffffff"
+        input_border = "#dcd5e2"
+        input_text = "#2b2d42"
+        focus_border = "#4a2545"
+        btn_bg = "#4a2545"
+        btn_hover = "#63325c"
+        link_color = "#4a2545"
+        link_hover = "#63325c"
+        footer_text = "#64748b"
+
+    # Scoped card CSS matching reference design with dynamic light/dark mode palette
     st.markdown(
-        """
+        f"""
 <style>
 /* Reset columns so spacer columns remain 100% transparent and invisible */
-div[data-testid="stColumn"] {
+div[data-testid="stColumn"] {{
     background: transparent !important;
     border: none !important;
     padding: 0 !important;
     box-shadow: none !important;
     margin: 0 !important;
-}
+}}
 
-/* Centered white auth card styling - target strictly the form */
-div[data-testid="stForm"] {
-    background: #ffffff !important;
-    border: 1px solid #e8e2dc !important;
+/* Centered auth card styling - target strictly the form */
+div[data-testid="stForm"] {{
+    background: {form_bg} !important;
+    border: 1px solid {form_border} !important;
     border-radius: 16px !important;
     padding: 38px 36px 30px 36px !important;
-    box-shadow: 0 10px 25px -5px rgba(74, 37, 69, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02) !important;
+    box-shadow: {form_shadow} !important;
     margin-top: 1.5rem !important;
-}
+}}
 
-/* Auth action button: signature warm brown/plum #4a2545 */
-div[data-testid="stFormSubmitButton"] button {
-    background: #4a2545 !important;
-    border: 1.5px solid #4a2545 !important;
+/* Auth action button */
+div[data-testid="stFormSubmitButton"] button {{
+    background: {btn_bg} !important;
+    border: 1.5px solid {btn_bg} !important;
     border-radius: 10px !important;
     min-height: 44px !important;
     height: 44px !important;
     color: #ffffff !important;
     font-size: 0.96rem !important;
     font-weight: 600 !important;
-    box-shadow: 0 4px 14px rgba(74, 37, 69, 0.25) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25) !important;
     margin-top: 12px !important;
     transition: all 0.15s ease-in-out !important;
     width: 100% !important;
-}
+}}
 
-div[data-testid="stFormSubmitButton"] button:hover {
-    background: #63325c !important;
-    border-color: #63325c !important;
-    box-shadow: 0 6px 18px rgba(74, 37, 69, 0.35) !important;
+div[data-testid="stFormSubmitButton"] button:hover {{
+    background: {btn_hover} !important;
+    border-color: {btn_hover} !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important;
     transform: translateY(-1px) !important;
-}
+}}
 
-div[data-testid="stFormSubmitButton"] button * {
+div[data-testid="stFormSubmitButton"] button * {{
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
     font-size: 0.96rem !important;
     font-weight: 600 !important;
-}
+}}
 
 /* Form inputs & labels inside card */
-div[data-testid="stTextInput"] label p {
+div[data-testid="stTextInput"] label p {{
     font-size: 0.88rem !important;
     font-weight: 600 !important;
-    color: #4a2545 !important;
+    color: {label_color} !important;
     margin-bottom: 3px !important;
-}
+}}
 
-div[data-baseweb="input"] {
-    background-color: #ffffff !important;
-    border: 1.5px solid #dcd5e2 !important;
+div[data-baseweb="input"] {{
+    background-color: {input_bg} !important;
+    border: 1.5px solid {input_border} !important;
     border-radius: 10px !important;
     height: 44px !important;
     overflow: hidden !important;
-}
+}}
 
-div[data-baseweb="input"]:focus-within {
-    border-color: #4a2545 !important;
-    box-shadow: 0 0 0 3px rgba(74, 37, 69, 0.12) !important;
-}
+div[data-baseweb="input"]:focus-within {{
+    border-color: {focus_border} !important;
+    box-shadow: 0 0 0 3px rgba(192, 108, 132, 0.2) !important;
+}}
 
-div[data-baseweb="base-input"] {
+div[data-baseweb="base-input"] {{
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     border-radius: 0 !important;
-}
+}}
 
 div[data-baseweb="input"] button,
 div[data-baseweb="input"] [role="button"],
-div[data-baseweb="input"] > div:last-child {
+div[data-baseweb="input"] > div:last-child {{
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     border-radius: 0 !important;
-    color: #64748b !important;
-}
+    color: {sub_color} !important;
+}}
 
 .stTextInput input,
 input[type="password"],
-input[type="text"] {
+input[type="text"] {{
     background: transparent !important;
-}
+    color: {input_text} !important;
+    -webkit-text-fill-color: {input_text} !important;
+}}
 
 /* Inline Create Account link button */
-div.st-key-login_to_register button {
+div.st-key-login_to_register button {{
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    color: #4a2545 !important;
+    color: {link_color} !important;
     font-size: 0.88rem !important;
     font-weight: 600 !important;
     padding: 0 !important;
@@ -123,21 +164,26 @@ div.st-key-login_to_register button {
     width: auto !important;
     text-decoration: underline !important;
     cursor: pointer !important;
-}
+}}
 
-div.st-key-login_to_register button:hover {
-    color: #63325c !important;
+div.st-key-login_to_register button:hover {{
+    color: {link_hover} !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-}
+}}
 
-div.st-key-login_to_register button * {
-    color: #4a2545 !important;
-    -webkit-text-fill-color: #4a2545 !important;
+div.st-key-login_to_register button * {{
+    color: {link_color} !important;
+    -webkit-text-fill-color: {link_color} !important;
     font-size: 0.88rem !important;
     font-weight: 600 !important;
-}
+}}
+
+div.st-key-login_to_register button:hover * {{
+    color: {link_hover} !important;
+    -webkit-text-fill-color: {link_hover} !important;
+}}
 </style>
 """,
         unsafe_allow_html=True,
@@ -147,13 +193,13 @@ div.st-key-login_to_register button * {
     with col_center:
         with st.form("login_form", border=False):
             st.markdown(
-                """
+                f"""
 <div style="text-align: center; margin-bottom: 22px;">
-    <div style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: #f6f2f8; border: 1px solid #e2d8e6; border-radius: 12px; margin-bottom: 14px;">
+    <div style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: {badge_bg}; border: 1px solid {badge_border}; border-radius: 12px; margin-bottom: 14px;">
         <span style="font-size: 20px;">💬</span>
     </div>
-    <h2 style="font-size: 1.65rem; font-weight: 700; color: #4a2545; margin: 0 0 6px 0; letter-spacing: -0.02em;">Welcome Back</h2>
-    <p style="color: #64748b; font-size: 0.90rem; margin: 0;">Sign in to your private MoodMentor space</p>
+    <h2 style="font-size: 1.65rem; font-weight: 700; color: {heading_color}; margin: 0 0 6px 0; letter-spacing: -0.02em;">Welcome Back</h2>
+    <p style="color: {sub_color}; font-size: 0.90rem; margin: 0;">Sign in to your private MoodMentor space</p>
 </div>
 """,
                 unsafe_allow_html=True,
@@ -166,7 +212,7 @@ div.st-key-login_to_register button * {
         col_txt, col_act = st.columns([1.1, 1.1], vertical_alignment="center")
         with col_txt:
             st.markdown(
-                "<p style='text-align: right; color: #64748b; font-size: 0.88rem; margin: 0;'>New to MoodMentor?</p>",
+                f"<p style='text-align: right; color: {footer_text}; font-size: 0.88rem; margin: 0;'>New to MoodMentor?</p>",
                 unsafe_allow_html=True,
             )
         with col_act:
