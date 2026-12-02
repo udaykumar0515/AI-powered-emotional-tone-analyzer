@@ -42,7 +42,7 @@ def render() -> None:
     <div class="feature-icon">🎭</div>
     <div class="feature-title">Fine-Grained 6-Class Emotion Recognition</div>
     <div class="feature-desc">
-        Identifies nuanced emotional states—including Joy, Sadness, Anger, Fear, Surprise, and Neutral—with 
+        Identifies nuanced emotional states—including Joy, Sadness, Anger, Fear, Surprise, and Calm—with 
         continuous confidence scores [0.0 - 1.0], rather than flattening your text into an oversimplified positive or negative label.
     </div>
 </div>

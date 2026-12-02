@@ -813,9 +813,17 @@ div[class*="st-key-btn_reject"] button {{
     -webkit-text-fill-color: {'#94a3b8' if is_dark else '#64748b'} !important;
 }}
 
-div[class*="st-key-btn_reject"] button * {{
-    color: {'#94a3b8' if is_dark else '#64748b'} !important;
-    -webkit-text-fill-color: {'#94a3b8' if is_dark else '#64748b'} !important;
+div[class*="st-key-btn_reject"] button *,
+div[class*="st-key-btn_retry"] button * {{
+    color: {'#cbd5e1' if is_dark else '#475569'} !important;
+    -webkit-text-fill-color: {'#cbd5e1' if is_dark else '#475569'} !important;
+}}
+
+div[class*="st-key-btn_retry"] button {{
+    background: {'#221d30' if is_dark else '#f6f3f9'} !important;
+    border: 1.5px solid {'#4b3173' if is_dark else '#dfd3e7'} !important;
+    color: {'#e9d5ff' if is_dark else '#4a2545'} !important;
+    -webkit-text-fill-color: {'#e9d5ff' if is_dark else '#4a2545'} !important;
 }}
 
 
@@ -855,7 +863,8 @@ div[class*="st-key-btn_reject"] button * {{
     color: {'#fde047' if is_dark else '#d69e2e'} !important;
     border: 1px solid {'#5e491c' if is_dark else '#fed7aa'} !important;
 }}
-.emotion-neutral {{
+.emotion-neutral,
+.emotion-calm {{
     background-color: {'#211e29' if is_dark else '#f3f4f6'} !important;
     color: {'#cbd5e1' if is_dark else '#4b5563'} !important;
     border: 1px solid {'#3b364a' if is_dark else '#e5e7eb'} !important;

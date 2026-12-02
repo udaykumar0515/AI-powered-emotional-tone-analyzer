@@ -1,19 +1,11 @@
 """
-page_history.py – Dedicated persistent analysis history page for Milestone 2.
+page_history.py – Persistent analysis history with search, filtering, and CSV/PDF export.
 """
 
 import streamlit as st
 from frontend import api_client
+from frontend.export_utils import build_history_csv, build_summary_pdf, format_emotion_display
 from frontend.theme import get_current_theme
-
-_EMO_THEMES = {
-    "joy": {"fill": "#2d6a4f", "track": "#eef7ed", "border": "#c7e9c0"},
-    "sadness": {"fill": "#2b6cb0", "track": "#ebf3fa", "border": "#c5dbee"},
-    "anger": {"fill": "#c53030", "track": "#fdf0f0", "border": "#f8c8c8"},
-    "fear": {"fill": "#6b46c1", "track": "#f5eefb", "border": "#dfc6f8"},
-    "surprise": {"fill": "#d69e2e", "track": "#fff8ec", "border": "#fed7aa"},
-    "neutral": {"fill": "#718096", "track": "#f3f4f6", "border": "#e5e7eb"},
-}
 
 
 def _require_auth() -> bool:
@@ -37,11 +29,12 @@ def _render_emotion_bars(emotions: dict) -> None:
             emo.lower(), {"fill": "#2d6a4f", "track": "#eef7ed", "border": "#c7e9c0"}
         )
         pct = max(0, min(100, int(score * 100)))
+        display_name = format_emotion_display(emo)
         html_parts.append(
             f"""
         <div style="margin-bottom: 10px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; font-size: 0.85rem;">
-                <span style="font-weight: 600; color: {t['text_primary']};">{emo.capitalize()}</span>
+                <span style="font-weight: 600; color: {t['text_primary']};">{display_name}</span>
                 <span style="font-weight: 700; color: {theme['fill']};">{pct}%</span>
             </div>
             <div style="background-color: {theme['track']}; border: 1px solid {theme['border']}; border-radius: 6px; height: 9px; width: 100%; overflow: hidden;">
@@ -81,14 +74,42 @@ def render() -> None:
     if not _require_auth():
         return
 
+    t = get_current_theme()
     st.markdown("## Analysis History")
     st.markdown(
-        "Review your previously analyzed texts, dominant emotion trends, and confidence breakdowns."
+        "Search, filter, review, and export your analyzed reflections and confidence breakdowns."
     )
     st.markdown("---")
 
+    # ── Search & Filter Controls ──────────────────────────────────────────────
+    fcol1, fcol2, fcol3 = st.columns([2.2, 1.1, 1.1])
+    with fcol1:
+        search_q = st.text_input(
+            "Search reflections",
+            placeholder="Keyword search across saved entries…",
+            key="hist_search_q",
+        )
+    with fcol2:
+        emo_filter = st.selectbox(
+            "Filter by Emotion",
+            options=["All", "Joy", "Sadness", "Anger", "Fear", "Surprise", "Calm"],
+            key="hist_emo_filter",
+        )
+    with fcol3:
+        sent_filter = st.selectbox(
+            "Filter by Polarity",
+            options=["All", "Positive", "Negative", "Neutral"],
+            key="hist_sent_filter",
+        )
+
     token = st.session_state.token
-    resp = api_client.get_history(token, limit=50)
+    resp = api_client.get_history(
+        token,
+        limit=200,
+        q=search_q.strip(),
+        emotion=emo_filter,
+        sentiment=sent_filter,
+    )
 
     if resp.get("status_code") == 401:
         st.error("Session expired. Please log in again.")
@@ -106,13 +127,60 @@ def render() -> None:
     items = data.get("items", [])
     total = data.get("total", len(items))
 
+    # ── Toolbar: Totals + CSV/PDF Export + Clear All ──────────────────────────
+    user = st.session_state.user or {}
+    user_name = user.get("name", "User")
+
+    tcol1, tcol2, tcol3, tcol4 = st.columns([1.8, 1.1, 1.1, 1.1], vertical_alignment="center")
+    with tcol1:
+        st.markdown(f"**Matching Records:** `{total}`")
+    with tcol2:
+        if items:
+            csv_bytes = build_history_csv(items)
+            st.download_button(
+                "📥 Export CSV",
+                data=csv_bytes,
+                file_name="moodmentor_history.csv",
+                mime="text/csv",
+                key="hist_dl_csv",
+                use_container_width=True,
+            )
+    with tcol3:
+        if items:
+            pdf_bytes = build_summary_pdf(items, user_name=user_name)
+            st.download_button(
+                "📄 Export PDF",
+                data=pdf_bytes,
+                file_name="moodmentor_history_report.pdf",
+                mime="application/pdf",
+                key="hist_dl_pdf",
+                use_container_width=True,
+            )
+    with tcol4:
+        if items:
+            if not st.session_state.get("confirm_clear_hist"):
+                if st.button("🗑️ Clear All", key="hist_clear_init", use_container_width=True):
+                    st.session_state["confirm_clear_hist"] = True
+                    st.rerun()
+            else:
+                if st.button("Confirm Clear", key="hist_clear_confirm", use_container_width=True):
+                    clr = api_client.clear_all_history(token)
+                    st.session_state["confirm_clear_hist"] = False
+                    if clr.get("status_code") == 200:
+                        st.success("All history records cleared.")
+                        st.rerun()
+                    else:
+                        st.error("Failed to clear history.")
+
+    st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
+
     if not items:
         st.markdown(
-            """
+            f"""
 <div class="empty-card">
-    <h3 style="margin: 0; color: #4a2545;">No saved analyses</h3>
-    <p style="margin: 8px 0 16px 0; color: #6b7280; font-size: 0.95rem;">
-        You haven't analyzed any text yet. Submit an entry to start tracking your reflections.
+    <h3 style="margin: 0; color: {t['title_color']};">No matching saved analyses</h3>
+    <p style="margin: 8px 0 16px 0; color: {t['text_muted']}; font-size: 0.95rem;">
+        Adjust your search/filters or analyze a new reflection to start tracking your entries.
     </p>
 </div>
 """,
@@ -123,15 +191,11 @@ def render() -> None:
             st.rerun()
         return
 
-    st.markdown(f"**Total Saved Records:** `{total}`")
-    st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
-
     for item in items:
         rec_id = item["id"]
         dom_raw = item.get("dominant_emotion", "neutral")
-        if dom_raw.lower() == "love":
-            dom_raw = "joy"
-        dom = dom_raw.capitalize()
+        dom_display = format_emotion_display(dom_raw)
+        pill_key = "calm" if dom_raw.lower() == "neutral" else ("joy" if dom_raw.lower() == "love" else dom_raw.lower())
         label = item.get("sentiment_label", "Neutral")
         created = item.get("created_at", "")[:16].replace("T", " ")
         source = item.get("source_type", "text").capitalize()
@@ -139,7 +203,7 @@ def render() -> None:
         compound = item.get("compound_score", 0.0)
         text = item.get("original_text", "")
 
-        card_title = f"{created}  |  Dominant: {dom}  |  VADER: {label} ({compound:+.2f})"
+        card_title = f"{created}  |  Tone: {dom_display}  |  Polarity: {label} ({compound:+.2f})"
 
         with st.expander(card_title, expanded=False):
             st.markdown(f"**Input Source:** `{source}`  •  **Record ID:** `#{rec_id}`")
@@ -156,7 +220,7 @@ def render() -> None:
             with col1:
                 st.markdown("#### Transformer Emotion Breakdown")
                 st.markdown(
-                    f"**Dominant:** <span class='emotion-pill emotion-{dom.lower()}'>{dom}</span>",
+                    f"**Dominant Tone:** <span class='emotion-pill emotion-{pill_key}'>{dom_display}</span>",
                     unsafe_allow_html=True,
                 )
                 st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
