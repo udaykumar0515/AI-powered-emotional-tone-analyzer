@@ -25,6 +25,49 @@ def _render_html(html: str) -> None:
     st.markdown(cleaned, unsafe_allow_html=True)
 
 
+def _render_polarity_sparkline(vals: list[float], t: dict) -> None:
+    """Render an inline SVG polarity trend chart (-1.0 to +1.0) without Altair dependency."""
+    w, h, pad_x, pad_y = 440, 120, 16, 14
+    n = len(vals)
+    inner_w = w - 2 * pad_x
+    inner_h = h - 2 * pad_y
+    mid_y = pad_y + inner_h / 2.0
+
+    pts = []
+    circles = []
+    for idx, v in enumerate(vals):
+        clamped = max(-1.0, min(1.0, v))
+        x = pad_x + (idx / max(1, n - 1)) * inner_w
+        y = pad_y + ((1.0 - clamped) / 2.0) * inner_h
+        pts.append(f"{x:.1f},{y:.1f}")
+        dot_color = t["comp_pos"] if clamped >= 0.05 else (t["comp_neg"] if clamped <= -0.05 else t["comp_neu"])
+        circles.append(
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{dot_color}" stroke="{t["box_bg"]}" stroke-width="1.5">'
+            f'<title>Entry #{idx + 1}: {clamped:+.2f}</title></circle>'
+        )
+
+    polyline_pts = " ".join(pts)
+    line_col = t["accent"] if not t["is_dark"] else "#c06c84"
+    grid_col = t["box_border"]
+    svg_html = f"""
+<div style="background-color: {t['box_bg']}; border: 1px solid {t['box_border']}; border-radius: 10px; padding: 10px 12px; margin-top: 4px;">
+    <svg viewBox="0 0 {w} {h}" style="width: 100%; height: 135px; display: block;">
+        <line x1="{pad_x}" y1="{pad_y}" x2="{w - pad_x}" y2="{pad_y}" stroke="{grid_col}" stroke-dasharray="3,3" stroke-width="1" />
+        <line x1="{pad_x}" y1="{mid_y:.1f}" x2="{w - pad_x}" y2="{mid_y:.1f}" stroke="{grid_col}" stroke-width="1.2" />
+        <line x1="{pad_x}" y1="{h - pad_y}" x2="{w - pad_x}" y2="{h - pad_y}" stroke="{grid_col}" stroke-dasharray="3,3" stroke-width="1" />
+        <polyline fill="none" stroke="{line_col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="{polyline_pts}" />
+        {"".join(circles)}
+    </svg>
+    <div style="display: flex; justify-content: space-between; font-size: 0.74rem; color: {t['text_muted']}; margin-top: 2px;">
+        <span>Oldest ({vals[0]:+.2f})</span>
+        <span>Baseline 0.00</span>
+        <span>Latest ({vals[-1]:+.2f})</span>
+    </div>
+</div>
+"""
+    _render_html(svg_html)
+
+
 def render() -> None:
     if not _require_auth():
         return
@@ -180,7 +223,7 @@ def render() -> None:
                 st.markdown("#### Polarity Trend Over Recent Entries")
                 chronological = list(reversed(history_items[:20]))
                 chart_vals = [float(item.get("compound_score", 0.0)) for item in chronological]
-                st.line_chart({"Compound Polarity": chart_vals}, height=170)
+                _render_polarity_sparkline(chart_vals, t)
 
     with recent_col:
         c1, c2 = st.columns([2, 1.2], vertical_alignment="center")

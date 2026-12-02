@@ -38,8 +38,8 @@ div[data-testid="stFormSubmitButton"] button {{
     box-shadow: 0 2px 6px rgba(74, 37, 69, 0.2) !important;
 }}
 div[data-testid="stFormSubmitButton"] button:hover {{
-    background: #63325c !important;
-    border-color: #63325c !important;
+    background: {t['accent_hover']} !important;
+    border-color: {t['accent_hover']} !important;
 }}
 div[data-testid="stFormSubmitButton"] button * {{
     color: #ffffff !important;
