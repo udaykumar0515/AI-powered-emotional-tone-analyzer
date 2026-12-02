@@ -1,5 +1,5 @@
 """
-prepare_datasets.py – Acquire, clean, map, and split emotion datasets for Milestone 2.
+prepare_datasets.py – Acquire, clean, map, and split emotion datasets.
 
 Supported datasets:
 1. GoEmotions (Reddit comments, 28 labels mapped to 6 canonical target categories)
@@ -79,7 +79,7 @@ SEED_SAMPLES = [
     {"text": "Wait, did they seriously finish the release three weeks ahead of schedule?!", "source_label": "surprise", "dataset": "semeval"},
     
     # Neutral
-    {"text": "The project milestone review is scheduled for Thursday at 3 PM.", "source_label": "neutral", "dataset": "goemotions"},
+    {"text": "The quarterly project review is scheduled for Thursday at 3 PM.", "source_label": "neutral", "dataset": "goemotions"},
     {"text": "Please update your git branches to include the latest main commits.", "source_label": "neutral", "dataset": "goemotions"},
     {"text": "The documentation PDF has been uploaded to the shared directory.", "source_label": "neutral", "dataset": "goemotions"},
     {"text": "The backend server is running on port 8000.", "source_label": "neutral", "dataset": "semeval"},
@@ -202,7 +202,7 @@ def prepare_isear():
 
 def main():
     print("=" * 60)
-    print("MoodMentor Milestone 2: Dataset Preparation Pipeline")
+    print("MoodMentor Dataset Preparation Pipeline")
     print(f"Canonical Target Emotions ({len(EMOTION_LABELS)}): {EMOTION_LABELS}")
     print("=" * 60)
     

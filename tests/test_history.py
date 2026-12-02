@@ -1,5 +1,5 @@
 """
-test_history.py – Unit tests for Milestone 2 AnalysisHistory database models and routes.
+test_history.py – Unit tests for AnalysisHistory database models and routes.
 """
 
 import json

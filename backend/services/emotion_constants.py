@@ -1,15 +1,15 @@
 """
 emotion_constants.py – Canonical emotion taxonomy, label mappings, and safety guardrails.
 
-Supports Milestone 2 requirements:
-- Exactly 6 canonical emotion categories (Ekman's 5 core emotions + neutral: Joy, Sadness, Anger, Fear, Surprise, Neutral)
+Provides:
+- Exactly 6 canonical emotion categories (Ekman's 5 core emotions + neutral/calm: Joy, Sadness, Anger, Fear, Surprise, Neutral)
 - GoEmotions mapping (with prosocial affection mapped into Joy)
 - SemEval-2018 Task 1 mapping
 - ISEAR mapping
 - Safety escalation keywords (Responsible AI Guardrails)
 """
 
-# Canonical 6 emotion classes for MoodMentor Milestone 2
+# Canonical 6 emotion classes for MoodMentor
 # (Ekman 5 core emotions + neutral baseline: Joy, Sadness, Anger, Fear, Surprise, Neutral)
 EMOTION_LABELS: list[str] = [
     "joy",
@@ -103,7 +103,7 @@ EMOTION_POLARITY: dict[str, str] = {
     "neutral": "neutral",
 }
 
-# Safety escalation keywords (Responsible AI Guardrails - Milestone 2 Slide 18)
+# Safety escalation keywords (Responsible AI Guardrails)
 # Flags urgent distress / self-harm for human support escalation
 CRISIS_KEYWORDS: set[str] = {
     "kill myself",

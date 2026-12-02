@@ -3,7 +3,8 @@ db_models.py – SQLAlchemy ORM model definitions.
 
 Includes:
 - User: Registered user accounts
-- AnalysisHistory: Persistent per-user analysis records (Milestone 2)
+- AnalysisHistory: Persistent per-user analysis records
+- RecommendationFeedback: Curated wellness suggestions and user feedback
 """
 
 from datetime import datetime, timezone

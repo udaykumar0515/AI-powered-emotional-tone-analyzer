@@ -38,7 +38,7 @@ Thumbs.db
 *.pptx
 *.zip
 
-# Datasets and ML models (Milestone 2 - keep out of Git)
+# Datasets and ML models (keep large artifacts out of Git)
 data/
 /models/
 *.pt

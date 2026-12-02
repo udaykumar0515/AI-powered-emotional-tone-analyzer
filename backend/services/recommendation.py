@@ -173,7 +173,7 @@ RECOMMENDATION_CATALOG: dict[str, list[dict[str, str]]] = {
             "action_step": "Send a brief note of gratitude or a friendly shout-out to a collaborator who helped you along the way.",
         },
         {
-            "suggestion_id": "joy_milestone_log",
+            "suggestion_id": "joy_achievement_log",
             "title": "Achievement Victory Note",
             "category": "Cognitive Reframing",
             "emotion_trigger": "joy",

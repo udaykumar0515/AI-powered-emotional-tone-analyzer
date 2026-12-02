@@ -1,5 +1,5 @@
 """
-evaluate_models.py – Official benchmark evaluation for Milestone 2 models and baseline.
+evaluate_models.py – Official benchmark evaluation for MoodMentor models and baseline.
 
 Runs genuine transformer inference using the active checkpoint in
 `backend/models/trained_emotion_model/`.
@@ -82,7 +82,7 @@ def calculate_metrics(y_true, y_pred, labels):
 
 def evaluate():
     print("=" * 70)
-    print("MoodMentor Milestone 2: Transformer Model Evaluation & Benchmark")
+    print("MoodMentor Transformer Model Evaluation & Benchmark")
     print("=" * 70)
 
     val_data = load_jsonl("goemotions_val.jsonl") + load_jsonl("goemotions_test.jsonl")

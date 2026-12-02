@@ -1,5 +1,5 @@
 """
-test_recommendation.py – Unit and integration tests for Milestone 3 recommendation engine & feedback.
+test_recommendation.py – Unit and integration tests for recommendation engine & feedback.
 """
 
 import pytest

@@ -1,5 +1,5 @@
 """
-test_dataset_prep.py – Unit tests for Milestone 2 emotion taxonomy, mappings, and datasets.
+test_dataset_prep.py – Unit tests for canonical emotion taxonomy, mappings, and datasets.
 """
 
 import json
@@ -17,7 +17,7 @@ from scripts.prepare_datasets import clean_text, prepare_goemotions, prepare_sem
 
 
 def test_canonical_emotion_categories():
-    """Milestone 2 requires at least six emotion categories (Joy, Sadness, Anger, Fear, Surprise, Neutral)."""
+    """Verify six canonical emotion categories (Joy, Sadness, Anger, Fear, Surprise, Neutral)."""
     assert len(EMOTION_LABELS) == 6
     assert "joy" in EMOTION_LABELS
     assert "sadness" in EMOTION_LABELS

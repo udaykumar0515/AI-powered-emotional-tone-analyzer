@@ -1,5 +1,5 @@
 """
-emotion.py – Transformer emotion classification service for Milestone 2.
+emotion.py – Transformer emotion classification service.
 
 Dual-inference pipeline:
 - Retains VADER as baseline.
