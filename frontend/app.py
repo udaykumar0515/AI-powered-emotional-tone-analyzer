@@ -345,6 +345,93 @@ div[data-baseweb="input"] > div:last-child {{
     color: {text_muted} !important;
 }}
 
+/* Number Input Steppers (- / +) */
+[data-testid="stNumberInputContainer"] {{
+    background-color: {bg_surface} !important;
+    border: 1.5px solid {border_color} !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+}}
+
+[data-testid="stNumberInputStepDown"],
+[data-testid="stNumberInputStepUp"] {{
+    background-color: {bg_surface_subtle} !important;
+    color: {text_primary} !important;
+    -webkit-text-fill-color: {text_primary} !important;
+    border-left: 1px solid {border_color} !important;
+}}
+
+[data-testid="stNumberInputStepDown"]:hover,
+[data-testid="stNumberInputStepUp"]:hover {{
+    background-color: {brand_primary} !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+[data-testid="stNumberInputStepDown"] svg,
+[data-testid="stNumberInputStepUp"] svg {{
+    fill: currentColor !important;
+}}
+
+/* Selectbox & Dropdown Menus */
+div[data-baseweb="select"] > div {{
+    background-color: {bg_surface} !important;
+    border: 1.5px solid {border_color} !important;
+    border-radius: 8px !important;
+    color: {text_primary} !important;
+}}
+
+div[data-baseweb="select"] > div:hover,
+div[data-baseweb="select"] > div:focus-within {{
+    border-color: {border_focus} !important;
+}}
+
+div[data-baseweb="select"] span,
+div[data-baseweb="select"] input,
+div[data-baseweb="select"] div {{
+    color: {text_primary} !important;
+    -webkit-text-fill-color: {text_primary} !important;
+}}
+
+div[data-baseweb="select"] svg {{
+    fill: {text_secondary} !important;
+    color: {text_secondary} !important;
+}}
+
+div[data-baseweb="popover"],
+div[data-baseweb="popover"] > div,
+ul[data-baseweb="menu"] {{
+    background-color: {bg_surface} !important;
+    border: 1px solid {border_color} !important;
+    color: {text_primary} !important;
+}}
+
+ul[data-baseweb="menu"] li[role="option"] {{
+    background-color: {bg_surface} !important;
+    color: {text_primary} !important;
+    -webkit-text-fill-color: {text_primary} !important;
+}}
+
+ul[data-baseweb="menu"] li[role="option"]:hover,
+ul[data-baseweb="menu"] li[role="option"][aria-selected="true"] {{
+    background-color: {bg_surface_subtle} !important;
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
+
+/* Expanders */
+[data-testid="stExpander"] {{
+    background-color: {bg_surface} !important;
+    border: 1px solid {border_color} !important;
+    border-radius: 10px !important;
+}}
+
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary * {{
+    color: {text_primary} !important;
+    -webkit-text-fill-color: {text_primary} !important;
+}}
+
 /* ── File Uploader Dropzone ───────────────────────────────────────────────── */
 div[data-testid="stFileUploader"] {{
     background-color: transparent !important;
@@ -384,7 +471,8 @@ div[data-testid="stFileUploader"] section button * {{
 
 /* ── Button Typography & Foundation ───────────────────────────────────────── */
 div[data-testid="stButton"] button,
-div[data-testid="stFormSubmitButton"] button {{
+div[data-testid="stFormSubmitButton"] button,
+div[data-testid="stDownloadButton"] button {{
     border-radius: 8px;
     min-height: 40px;
     height: 40px;
@@ -397,6 +485,32 @@ div[data-testid="stFormSubmitButton"] button {{
     white-space: nowrap;
     width: 100%;
     transition: all 0.15s ease-in-out;
+}}
+
+/* Download Buttons (CSV / PDF Reports) */
+div[data-testid="stDownloadButton"] button {{
+    background: {nav_btn_bg} !important;
+    border: 1.5px solid {brand_primary} !important;
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+    box-shadow: {card_shadow} !important;
+}}
+
+div[data-testid="stDownloadButton"] button * {{
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+}}
+
+div[data-testid="stDownloadButton"] button:hover {{
+    background: {brand_primary} !important;
+    border-color: {brand_primary} !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}}
+
+div[data-testid="stDownloadButton"] button:hover * {{
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
 }}
 
 /* Primary Buttons (Filled Brand) */
