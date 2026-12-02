@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
 from backend.database import get_db
-from backend.models.db_models import User, AnalysisHistory
+from backend.models.db_models import User, AnalysisHistory, RecommendationFeedback
 from backend.models.schemas import (
     AnalysisHistoryOut,
     AnalysisHistoryListResponse,
@@ -22,30 +22,46 @@ from backend.routes.auth import get_current_user
 router = APIRouter(prefix="/history", tags=["history"])
 
 
+def _unwrap_query_param(val, default):
+    unwrapped = getattr(val, "default", val)
+    return unwrapped if isinstance(unwrapped, type(default)) else default
+
+
 @router.get(
     "/",
     response_model=AnalysisHistoryListResponse,
-    summary="List authenticated user's analysis history",
+    summary="List authenticated user's analysis history with optional search and filters",
 )
 def list_history(
-    limit: int = Query(default=20, ge=1, le=100),
+    limit: int = Query(default=20, ge=1, le=500),
     skip: int = Query(default=0, ge=0),
+    q: str = Query(default="", description="Case-insensitive text search"),
+    emotion: str = Query(default="", description="Filter by dominant emotion (e.g., joy, sadness, calm)"),
+    sentiment: str = Query(default="", description="Filter by VADER polarity (Positive, Negative, Neutral)"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AnalysisHistoryListResponse:
     """
     Retrieve saved analysis records belonging strictly to the current user.
-    Results are ordered with the most recent analyses first.
+    Supports optional search (`q`), `emotion`, and `sentiment` filtering.
     """
-    # Handle direct function calls during testing where Query params default to FieldInfo
-    limit_int = getattr(limit, "default", limit)
-    skip_int = getattr(skip, "default", skip)
-    if not isinstance(limit_int, int):
-        limit_int = 20
-    if not isinstance(skip_int, int):
-        skip_int = 0
+    limit_int = _unwrap_query_param(limit, 20)
+    skip_int = _unwrap_query_param(skip, 0)
+    q_str = _unwrap_query_param(q, "").strip()
+    emo_str = _unwrap_query_param(emotion, "").strip().lower()
+    sent_str = _unwrap_query_param(sentiment, "").strip().capitalize()
+
+    if emo_str == "calm":
+        emo_str = "neutral"
 
     base_query = db.query(AnalysisHistory).filter(AnalysisHistory.user_id == current_user.id)
+    if q_str:
+        base_query = base_query.filter(AnalysisHistory.original_text.ilike(f"%{q_str}%"))
+    if emo_str and emo_str != "all":
+        base_query = base_query.filter(AnalysisHistory.dominant_emotion == emo_str)
+    if sent_str and sent_str != "All":
+        base_query = base_query.filter(AnalysisHistory.sentiment_label == sent_str)
+
     total = base_query.count()
     records = (
         base_query
@@ -144,3 +160,30 @@ def delete_history_record(
     db.delete(record)
     db.commit()
     return HistoryDeleteResponse(status="deleted", id=history_id)
+
+
+@router.delete(
+    "/",
+    summary="Delete all saved analysis records and recommendation feedback for the user",
+)
+def clear_all_history(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Allow users to erase all of their stored reflections and wellness feedback."""
+    deleted_feedback = (
+        db.query(RecommendationFeedback)
+        .filter(RecommendationFeedback.user_id == current_user.id)
+        .delete()
+    )
+    deleted_history = (
+        db.query(AnalysisHistory)
+        .filter(AnalysisHistory.user_id == current_user.id)
+        .delete()
+    )
+    db.commit()
+    return {
+        "status": "cleared",
+        "deleted_analyses": deleted_history,
+        "deleted_feedback": deleted_feedback,
+    }

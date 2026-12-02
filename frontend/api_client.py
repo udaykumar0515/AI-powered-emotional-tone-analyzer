@@ -3,7 +3,6 @@ api_client.py – Thin HTTP wrapper around the FastAPI backend.
 
 All Streamlit pages call this module instead of making raw requests.
 It reads BACKEND_URL from environment (defaults to localhost:8000).
-Supports Milestone 1 & 2 Auth, Profile, Sentiment, and Analysis History endpoints.
 Includes resilient error handling so connection drops or timeouts do not crash Streamlit.
 """
 
@@ -99,6 +98,14 @@ def update_profile(token: str, name: str) -> dict:
     )
 
 
+def delete_account(token: str) -> dict:
+    return _request(
+        "DELETE",
+        f"{BASE_URL}/profile/",
+        headers=_headers(token),
+    )
+
+
 # ── Sentiment & Emotion ───────────────────────────────────────────────────────
 
 def analyze_text(token: str, text: str) -> dict:
@@ -121,12 +128,27 @@ def analyze_file(token: str, file_bytes: bytes, filename: str, csv_column: str =
     )
 
 
-# ── Analysis History (Milestone 2) ───────────────────────────────────────────
+# ── Analysis History ──────────────────────────────────────────────────────────
 
-def get_history(token: str, limit: int = 50, skip: int = 0) -> dict:
+def get_history(
+    token: str,
+    limit: int = 50,
+    skip: int = 0,
+    q: str = "",
+    emotion: str = "",
+    sentiment: str = "",
+) -> dict:
+    params: dict = {"limit": limit, "skip": skip}
+    if q:
+        params["q"] = q
+    if emotion and emotion.lower() != "all":
+        params["emotion"] = emotion.lower()
+    if sentiment and sentiment.lower() != "all":
+        params["sentiment"] = sentiment
     return _request(
         "GET",
-        f"{BASE_URL}/history/?limit={limit}&skip={skip}",
+        f"{BASE_URL}/history/",
+        params=params,
         headers=_headers(token),
     )
 
@@ -147,7 +169,15 @@ def delete_history_item(token: str, history_id: int) -> dict:
     )
 
 
-# ── Wellness Recommendations & Feedback (Milestone 3) ────────────────────────
+def clear_all_history(token: str) -> dict:
+    return _request(
+        "DELETE",
+        f"{BASE_URL}/history/",
+        headers=_headers(token),
+    )
+
+
+# ── Wellness Recommendations & Feedback ───────────────────────────────────────
 
 def get_recommendations(
     token: str,
@@ -181,6 +211,22 @@ def submit_recommendation_feedback(token: str, feedback_id: int, status: str) ->
     )
 
 
+def retry_recommendation(token: str, feedback_id: int) -> dict:
+    return _request(
+        "POST",
+        f"{BASE_URL}/recommendations/{feedback_id}/retry",
+        headers=_headers(token),
+    )
+
+
+def delete_recommendation(token: str, feedback_id: int) -> dict:
+    return _request(
+        "DELETE",
+        f"{BASE_URL}/recommendations/{feedback_id}",
+        headers=_headers(token),
+    )
+
+
 def get_recommendation_analytics(token: str) -> dict:
     return _request(
         "GET",
@@ -193,6 +239,14 @@ def get_user_habits(token: str) -> dict:
     return _request(
         "GET",
         f"{BASE_URL}/recommendations/habits",
+        headers=_headers(token),
+    )
+
+
+def get_trend_insights(token: str) -> dict:
+    return _request(
+        "GET",
+        f"{BASE_URL}/recommendations/trend-insights",
         headers=_headers(token),
     )
 

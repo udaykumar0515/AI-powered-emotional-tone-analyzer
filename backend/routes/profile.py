@@ -42,7 +42,6 @@ def update_profile(
 ) -> UserOut:
     """
     Update the display name of the bearer-token holder.
-    Only the name field is editable at this milestone.
     Email changes are not supported.
     """
     current_user.name = body.name
@@ -56,3 +55,18 @@ def update_profile(
             detail="Could not save profile changes.",
         )
     return current_user
+
+
+@router.delete(
+    "/",
+    summary="Delete authenticated user account and all associated records",
+)
+def delete_account(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Permanently delete the user account and cascade-remove all analyses and habits."""
+    user_id = current_user.id
+    db.delete(current_user)
+    db.commit()
+    return {"status": "account_deleted", "user_id": user_id}

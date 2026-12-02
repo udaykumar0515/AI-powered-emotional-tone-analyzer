@@ -85,6 +85,27 @@ class EmotionClassifier:
         lower = text.lower()
         return any(kw in lower for kw in CRISIS_KEYWORDS)
 
+    def _evaluate_uncertainty(self, scores: dict[str, float]) -> tuple[float, bool, str]:
+        """Compute top confidence and flag low or ambiguous mixed-tone predictions."""
+        if not scores:
+            return 0.0, True, "No emotional signal detected."
+        ordered = sorted(scores.values(), reverse=True)
+        top_conf = round(float(ordered[0]), 4)
+        second_conf = float(ordered[1]) if len(ordered) > 1 else 0.0
+        if top_conf < 0.45:
+            return (
+                top_conf,
+                True,
+                "Low model confidence: emotional cues in this entry are subtle or ambiguous.",
+            )
+        if (top_conf - second_conf) < 0.08:
+            return (
+                top_conf,
+                True,
+                "Mixed emotional tone detected: multiple emotions scored closely.",
+            )
+        return top_conf, False, ""
+
     def classify(self, text: str) -> dict:
         """
         Run genuine transformer inference on text input.
@@ -95,6 +116,9 @@ class EmotionClassifier:
                 "dominant_emotion": "neutral",
                 "emotions": {label: 0.0 for label in EMOTION_LABELS},
                 "crisis_flag": False,
+                "top_confidence": 0.0,
+                "uncertainty_flag": True,
+                "confidence_note": "Empty input; defaulting to neutral.",
             }
 
         safe_text = text[:2000]
@@ -121,11 +145,15 @@ class EmotionClassifier:
             scores[label] = round(float(probs[idx]), 4)
 
         dominant = max(scores, key=scores.get)
+        top_conf, uncertain, conf_note = self._evaluate_uncertainty(scores)
 
         return {
             "dominant_emotion": dominant,
             "emotions": scores,
             "crisis_flag": crisis,
+            "top_confidence": top_conf,
+            "uncertainty_flag": uncertain,
+            "confidence_note": conf_note,
         }
 
     def classify_many(self, texts: list[str], batch_size: int = 32) -> list[dict]:
@@ -143,6 +171,9 @@ class EmotionClassifier:
                     "dominant_emotion": "neutral",
                     "emotions": {label: 0.0 for label in EMOTION_LABELS},
                     "crisis_flag": False,
+                    "top_confidence": 0.0,
+                    "uncertainty_flag": True,
+                    "confidence_note": "Empty input; defaulting to neutral.",
                 }
             else:
                 valid_indices.append(idx)
@@ -172,10 +203,14 @@ class EmotionClassifier:
                     for i, label in enumerate(EMOTION_LABELS)
                 }
                 dominant = max(scores, key=scores.get)
+                top_conf, uncertain, conf_note = self._evaluate_uncertainty(scores)
                 results[orig_idx] = {
                     "dominant_emotion": dominant,
                     "emotions": scores,
                     "crisis_flag": self.check_crisis(chunk[offset]),
+                    "top_confidence": top_conf,
+                    "uncertainty_flag": uncertain,
+                    "confidence_note": conf_note,
                 }
 
         return [r for r in results if r is not None]

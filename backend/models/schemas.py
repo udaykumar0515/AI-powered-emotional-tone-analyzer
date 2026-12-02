@@ -2,7 +2,6 @@
 schemas.py – Pydantic request/response schemas.
 
 Passwords and hashes are never included in response models.
-Includes Milestone 2 Emotion and Analysis History schemas.
 """
 
 from datetime import datetime
@@ -70,10 +69,13 @@ class SingleSentimentResult(BaseModel):
     positive_score: float
     negative_score: float
     neutral_score: float
-    # Milestone 2: Detailed Emotion Classification
+    # Detailed Emotion Classification & Guardrails
     emotions: dict[str, float] = Field(default_factory=dict)
     dominant_emotion: str = "neutral"
     crisis_flag: bool = False
+    top_confidence: float = 0.0
+    uncertainty_flag: bool = False
+    confidence_note: str = ""
     saved_history_id: int | None = None
 
 
@@ -82,7 +84,7 @@ class SentimentResponse(BaseModel):
     summary: dict[str, int]     # {"Positive": n, "Negative": n, "Neutral": n}
 
 
-# ── Analysis History (Milestone 2) ───────────────────────────────────────────
+# ── Analysis History ─────────────────────────────────────────────────────────
 
 class AnalysisHistoryOut(BaseModel):
     id: int
@@ -110,7 +112,7 @@ class HistoryDeleteResponse(BaseModel):
     id: int
 
 
-# ── Wellness Recommendations & Feedback (Milestone 3) ────────────────────────
+# ── Wellness Recommendations & Feedback ──────────────────────────────────────
 
 class RecommendationItem(BaseModel):
     id: int | None = None
@@ -160,6 +162,6 @@ class AcceptanceAnalyticsResponse(BaseModel):
     pending_count: int
     acceptance_rate: float
     target_met: bool
-    target_threshold: float = 75.0
+    target_threshold: float = 80.0
     dominant_emotion_distribution: dict[str, int] = Field(default_factory=dict)
 

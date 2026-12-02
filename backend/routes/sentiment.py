@@ -8,6 +8,7 @@ POST /sentiment/analyze-file   – analyse text uploaded as .txt or .csv and per
 import io
 import csv
 import json
+import re
 import chardet
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
@@ -112,6 +113,11 @@ def _persist_history_batch(
 
 # ── Text string analysis ──────────────────────────────────────────────────────
 
+def _has_linguistic_text(text: str) -> bool:
+    """Return True when text contains at least one alphabetic word character."""
+    return bool(re.search(r"[A-Za-z]", text or ""))
+
+
 @router.post(
     "/analyze",
     response_model=SentimentResponse,
@@ -124,12 +130,17 @@ def analyze_text(
 ) -> SentimentResponse:
     """
     Validate, analyse, and persist one piece of text for the authenticated user.
-    Returns 422 if the text is empty or whitespace-only.
+    Returns 422 if the text is empty, whitespace-only, or contains no readable words (e.g. digits/symbols only).
     """
     if not body.text.strip():
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Text must not be empty or whitespace only.",
+        )
+    if not _has_linguistic_text(body.text):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Please enter meaningful written text with words (numbers or symbols alone cannot be analyzed).",
         )
     result = _analyze_single(body.text)
     record_id = _persist_history_record(
@@ -197,10 +208,10 @@ async def analyze_file(
     # ── .txt ──────────────────────────────────────────────────────────────────
     if filename.endswith(".txt"):
         stripped = text_content.strip()
-        if not stripped:
+        if not stripped or not _has_linguistic_text(stripped):
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="The uploaded .txt file contains no readable text.",
+                detail="The uploaded .txt file contains no readable words.",
             )
         result = _analyze_single(stripped)
         record_id = _persist_history_record(
@@ -239,7 +250,7 @@ async def analyze_file(
         if i >= _MAX_CSV_ROWS:
             break
         cell = row.get(target_col, "")
-        if cell and cell.strip():
+        if cell and cell.strip() and _has_linguistic_text(cell):
             texts.append(cell.strip())
 
     if not texts:

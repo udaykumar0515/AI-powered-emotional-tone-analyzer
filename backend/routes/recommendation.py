@@ -1,15 +1,21 @@
 """
-routes/recommendation.py – Wellness recommendations and user feedback tracking.
+routes/recommendation.py – Wellness recommendations, feedback tracking, and trend insights.
 
-Milestone 3 Endpoints:
-- POST /recommend                     – Generate and persist tailored suggestions for an analysis
-- POST /recommendations/{id}/feedback – Record user feedback ('accepted' or 'rejected')
-- GET  /recommendations/analytics     – Pilot metrics (acceptance rate against >=75% target)
+Endpoints:
+- POST   /recommend                        – Generate tailored suggestions for an analysis
+- POST   /recommendations/{id}/feedback    – Record user feedback ('accepted' or 'rejected')
+- POST   /recommendations/{id}/retry       – Swap a suggestion for a fresh alternative
+- DELETE /recommendations/{id}             – Remove a saved habit / feedback record
+- GET    /recommendations/analytics        – Acceptance rate against >=80% target
+- GET    /recommendations/habits           – List user's accepted habits
+- GET    /recommendations/trend-insights   – Link repeated stress/emotion trends to actions
 """
 
+from collections import Counter
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy import desc
 
 from backend.database import get_db
 from backend.models.db_models import User, AnalysisHistory, RecommendationFeedback
@@ -22,9 +28,25 @@ from backend.models.schemas import (
     AcceptanceAnalyticsResponse,
 )
 from backend.routes.auth import get_current_user
-from backend.services.recommendation import generate_recommendations, normalize_emotion
+from backend.services.recommendation import (
+    generate_recommendations,
+    get_alternative_recommendation,
+    normalize_emotion,
+)
 
 router = APIRouter(tags=["recommendations"])
+
+
+def _user_feedback_preferences(db: Session, user_id: int) -> tuple[set[str], set[str]]:
+    """Return (rejected_ids, accepted_ids) for personalized recommendation ranking."""
+    prior = (
+        db.query(RecommendationFeedback)
+        .filter(RecommendationFeedback.user_id == user_id)
+        .all()
+    )
+    rejected = {r.suggestion_id for r in prior if r.status == "rejected"}
+    accepted = {r.suggestion_id for r in prior if r.status == "accepted"}
+    return rejected, accepted
 
 
 @router.post(
@@ -38,9 +60,8 @@ def get_recommendations_endpoint(
     db: Session = Depends(get_db),
 ) -> RecommendationResponse:
     """
-    Generate evidence-based suggestions mapped to the user's emotional state.
-    If analysis_id is provided, checks if suggestions were already generated for it;
-    otherwise generates new ones and stores them with status='pending'.
+    Generate evidence-based suggestions personalized to the user's emotional state
+    and prior feedback history.
     """
     target_analysis_id: int | None = None
     dominant_emotion: str = "neutral"
@@ -64,7 +85,6 @@ def get_recommendations_endpoint(
         dominant_emotion = analysis.dominant_emotion
         emotions_dict = analysis.emotion_scores
 
-        # Check if recommendations were already generated for this analysis
         existing_records = (
             db.query(RecommendationFeedback)
             .filter(
@@ -97,10 +117,13 @@ def get_recommendations_endpoint(
         dominant_emotion = body.dominant_emotion or "neutral"
         emotions_dict = body.emotions or {}
 
+    rejected_ids, accepted_ids = _user_feedback_preferences(db, current_user.id)
     raw_items = generate_recommendations(
         dominant_emotion=dominant_emotion,
         emotions=emotions_dict,
         limit=body.limit,
+        exclude_ids=rejected_ids,
+        deprioritize_ids=accepted_ids,
     )
 
     persisted_items: list[RecommendationItem] = []
@@ -158,7 +181,7 @@ def submit_feedback_endpoint(
 ) -> FeedbackResponse:
     """
     Update feedback status to 'accepted' or 'rejected'.
-    Feeds directly into the acceptance rate metric (Target >= 75%).
+    Feeds directly into the acceptance rate metric (Target >= 80%).
     """
     record = (
         db.query(RecommendationFeedback)
@@ -187,6 +210,98 @@ def submit_feedback_endpoint(
     )
 
 
+@router.post(
+    "/recommendations/{feedback_id}/retry",
+    response_model=RecommendationItem,
+    summary="Swap a recommendation for a fresh alternative suggestion",
+)
+def retry_recommendation_endpoint(
+    feedback_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> RecommendationItem:
+    """Replace an existing suggestion with an unseen alternative for the same emotion."""
+    record = (
+        db.query(RecommendationFeedback)
+        .filter(
+            RecommendationFeedback.id == feedback_id,
+            RecommendationFeedback.user_id == current_user.id,
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Recommendation record #{feedback_id} not found.",
+        )
+
+    excluded = {record.suggestion_id}
+    if record.analysis_id is not None:
+        siblings = (
+            db.query(RecommendationFeedback)
+            .filter(
+                RecommendationFeedback.analysis_id == record.analysis_id,
+                RecommendationFeedback.user_id == current_user.id,
+            )
+            .all()
+        )
+        excluded.update(s.suggestion_id for s in siblings)
+    rejected_ids, _ = _user_feedback_preferences(db, current_user.id)
+    excluded.update(rejected_ids)
+
+    alt = get_alternative_recommendation(record.emotion_trigger, exclude_ids=excluded)
+    record.suggestion_id = alt["suggestion_id"]
+    record.suggestion_title = alt["title"]
+    record.suggestion_text = alt["description"]
+    record.category = alt["category"]
+    record.emotion_trigger = alt["emotion_trigger"]
+    record.action_step = alt["action_step"]
+    record.status = "pending"
+    record.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(record)
+
+    return RecommendationItem(
+        id=record.id,
+        suggestion_id=record.suggestion_id,
+        title=record.suggestion_title,
+        category=record.category,
+        emotion_trigger=record.emotion_trigger,
+        description=record.suggestion_text,
+        action_step=record.action_step,
+        status=record.status,
+        created_at=record.created_at,
+    )
+
+
+@router.delete(
+    "/recommendations/{feedback_id}",
+    summary="Remove a saved habit or recommendation feedback record",
+)
+def delete_recommendation_endpoint(
+    feedback_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Allow users to remove a saved habit from their habits list."""
+    record = (
+        db.query(RecommendationFeedback)
+        .filter(
+            RecommendationFeedback.id == feedback_id,
+            RecommendationFeedback.user_id == current_user.id,
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Recommendation record #{feedback_id} not found.",
+        )
+    db.delete(record)
+    db.commit()
+    return {"status": "deleted", "id": feedback_id}
+
+
 @router.get(
     "/recommendations/analytics",
     response_model=AcceptanceAnalyticsResponse,
@@ -197,7 +312,7 @@ def get_analytics_endpoint(
     db: Session = Depends(get_db),
 ) -> AcceptanceAnalyticsResponse:
     """
-    Calculate suggestion acceptance rate against the >=75% milestone benchmark.
+    Calculate suggestion acceptance rate against the >=80% satisfaction target.
     Acceptance Rate = Accepted / (Accepted + Rejected) * 100%
     """
     records = (
@@ -216,7 +331,7 @@ def get_analytics_endpoint(
         if total_decided > 0
         else 0.0
     )
-    target_met = acceptance_rate >= 75.0 if total_decided > 0 else False
+    target_met = acceptance_rate >= 80.0 if total_decided > 0 else False
 
     emotion_dist: dict[str, int] = {}
     for r in records:
@@ -230,7 +345,7 @@ def get_analytics_endpoint(
         pending_count=pending_count,
         acceptance_rate=acceptance_rate,
         target_met=target_met,
-        target_threshold=75.0,
+        target_threshold=80.0,
         dominant_emotion_distribution=emotion_dist,
     )
 
@@ -243,9 +358,7 @@ def get_user_habits_endpoint(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """
-    Retrieve all recommendations that the user has marked as 'accepted' ('✓ I'll try this').
-    """
+    """Retrieve all recommendations that the user has marked as 'accepted'."""
     records = (
         db.query(RecommendationFeedback)
         .filter(
@@ -274,3 +387,79 @@ def get_user_habits_endpoint(
     ]
     return {"total": len(habits), "habits": habits}
 
+
+@router.get(
+    "/recommendations/trend-insights",
+    summary="Link recent emotional trends to tailored preventive wellness suggestions",
+)
+def get_trend_insights_endpoint(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Analyze the user's last 10 reflections and connect repeated patterns to wellness actions."""
+    recent = (
+        db.query(AnalysisHistory)
+        .filter(AnalysisHistory.user_id == current_user.id)
+        .order_by(desc(AnalysisHistory.created_at))
+        .limit(10)
+        .all()
+    )
+    if not recent:
+        return {
+            "trend_detected": False,
+            "dominant_pattern": None,
+            "pattern_count": 0,
+            "sample_size": 0,
+            "summary": "Submit reflections to unlock personalized emotional trend insights.",
+            "suggestions": [],
+        }
+
+    counts = Counter(normalize_emotion(r.dominant_emotion) for r in recent)
+    stress_emos = ["fear", "sadness", "anger"]
+    stress_counts = {e: counts.get(e, 0) for e in stress_emos}
+    top_stress = max(stress_emos, key=lambda e: stress_counts[e])
+    top_stress_cnt = stress_counts[top_stress]
+    total_stress = sum(stress_counts.values())
+
+    rejected_ids, accepted_ids = _user_feedback_preferences(db, current_user.id)
+
+    if top_stress_cnt >= 2 or total_stress >= 3:
+        target_emo = top_stress if top_stress_cnt > 0 else "fear"
+        suggestions = generate_recommendations(
+            dominant_emotion=target_emo,
+            limit=2,
+            exclude_ids=rejected_ids,
+            deprioritize_ids=accepted_ids,
+        )
+        return {
+            "trend_detected": True,
+            "dominant_pattern": target_emo,
+            "pattern_count": top_stress_cnt,
+            "sample_size": len(recent),
+            "summary": (
+                f"Detected {total_stress} stress or heavy-tone reflections across your last "
+                f"{len(recent)} entries (most frequent: {target_emo.capitalize()}). "
+                "Here are targeted restorative actions tailored to this pattern:"
+            ),
+            "suggestions": suggestions,
+        }
+
+    top_overall, top_cnt = counts.most_common(1)[0]
+    display_label = "Calm" if top_overall == "neutral" else top_overall.capitalize()
+    suggestions = generate_recommendations(
+        dominant_emotion=top_overall,
+        limit=2,
+        exclude_ids=rejected_ids,
+        deprioritize_ids=accepted_ids,
+    )
+    return {
+        "trend_detected": True,
+        "dominant_pattern": top_overall,
+        "pattern_count": top_cnt,
+        "sample_size": len(recent),
+        "summary": (
+            f"Your recent {len(recent)} reflections trend toward {display_label} ({top_cnt}/{len(recent)}). "
+            "Continue reinforcing this steady baseline with these micro-practices:"
+        ),
+        "suggestions": suggestions,
+    }

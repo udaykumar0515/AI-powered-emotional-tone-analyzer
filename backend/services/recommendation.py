@@ -48,6 +48,16 @@ RECOMMENDATION_CATALOG: dict[str, list[dict[str, str]]] = {
             ),
             "action_step": "Write 2-3 sentences describing your current challenge from the viewpoint of someone who cares deeply about you.",
         },
+        {
+            "suggestion_id": "sadness_trusted_checkin",
+            "title": "Low-Pressure Warm Check-In",
+            "category": "Interpersonal Communication",
+            "emotion_trigger": "sadness",
+            "description": (
+                "Brief social connection buffers emotional heaviness without requiring a heavy conversation."
+            ),
+            "action_step": "Send a short message to a supportive friend or colleague simply sharing how your day is going.",
+        },
     ],
     "anger": [
         {
@@ -82,6 +92,16 @@ RECOMMENDATION_CATALOG: dict[str, list[dict[str, str]]] = {
                 "Direct the energy into constructive clarity rather than reactive communication."
             ),
             "action_step": "Hold off on sending messages for 15 minutes. Write: 'What exact boundary needs to be established calmly here?'",
+        },
+        {
+            "suggestion_id": "anger_cool_water_reset",
+            "title": "Cold Water Sensory Reset",
+            "category": "Physical Movement",
+            "emotion_trigger": "anger",
+            "description": (
+                "Cool temperature on the wrists or face triggers the mammalian dive reflex, rapidly lowering heart rate."
+            ),
+            "action_step": "Run cool water over your wrists for 30 seconds while taking two slow exhales.",
         },
     ],
     "fear": [
@@ -118,6 +138,16 @@ RECOMMENDATION_CATALOG: dict[str, list[dict[str, str]]] = {
             ),
             "action_step": "Choose the very first micro-step that takes under 120 seconds to do, and complete it immediately.",
         },
+        {
+            "suggestion_id": "fear_physiological_sigh",
+            "title": "Double-Inhale Physiological Sigh",
+            "category": "Mindfulness",
+            "emotion_trigger": "fear",
+            "description": (
+                "Two stacked nasal inhales followed by an extended exhale offloads carbon dioxide and calms autonomic arousal."
+            ),
+            "action_step": "Perform 3 slow double-inhale sighs, making each exhale twice as long as your inhale.",
+        },
     ],
     "joy": [
         {
@@ -144,7 +174,7 @@ RECOMMENDATION_CATALOG: dict[str, list[dict[str, str]]] = {
         },
         {
             "suggestion_id": "joy_milestone_log",
-            "title": "Milestone Victory Note",
+            "title": "Achievement Victory Note",
             "category": "Cognitive Reframing",
             "emotion_trigger": "joy",
             "description": (
@@ -152,6 +182,16 @@ RECOMMENDATION_CATALOG: dict[str, list[dict[str, str]]] = {
                 "higher-stress periods."
             ),
             "action_step": "Write a 1-sentence note of this win in your personal journal or reflection log.",
+        },
+        {
+            "suggestion_id": "joy_stretch_energize",
+            "title": "Energized Posture & Momentum Lock",
+            "category": "Physical Movement",
+            "emotion_trigger": "joy",
+            "description": (
+                "Channeling positive momentum into light movement reinforces creative focus for your next priority."
+            ),
+            "action_step": "Stand up, reach overhead for 15 seconds, and jot down one priority to tackle with this energy.",
         },
     ],
     "surprise": [
@@ -188,6 +228,16 @@ RECOMMENDATION_CATALOG: dict[str, list[dict[str, str]]] = {
             ),
             "action_step": "Message a trusted peer or mentor for a quick 5-minute sanity check on the new development.",
         },
+        {
+            "suggestion_id": "surprise_priority_triage",
+            "title": "60-Second Priority Triage",
+            "category": "Cognitive Reframing",
+            "emotion_trigger": "surprise",
+            "description": (
+                "Unexpected changes feel chaotic until sorted into immediate vs. deferrable items."
+            ),
+            "action_step": "Write down what changes right now versus what can safely wait until tomorrow.",
+        },
     ],
     "neutral": [
         {
@@ -196,7 +246,7 @@ RECOMMENDATION_CATALOG: dict[str, list[dict[str, str]]] = {
             "category": "Physical Movement",
             "emotion_trigger": "neutral",
             "description": (
-                "A balanced, neutral state is a prime opportunity to maintain baseline physical energy and avoid "
+                "A calm, balanced state is a prime opportunity to maintain baseline physical energy and avoid "
                 "unconscious physical strain."
             ),
             "action_step": "Pour a glass of fresh water, roll your shoulders backward three times, and reset your seated posture.",
@@ -207,7 +257,7 @@ RECOMMENDATION_CATALOG: dict[str, list[dict[str, str]]] = {
             "category": "Cognitive Reframing",
             "emotion_trigger": "neutral",
             "description": (
-                "Emotional equilibrium provides high mental bandwidth without cognitive interference. Direct this calm "
+                "Calm emotional equilibrium provides high mental bandwidth without cognitive interference. Direct this clarity "
                 "into high-value execution."
             ),
             "action_step": "Write down your single most critical objective for the next 60 minutes and eliminate ambient distractions.",
@@ -223,11 +273,22 @@ RECOMMENDATION_CATALOG: dict[str, list[dict[str, str]]] = {
             ),
             "action_step": "Look at an object at least 20 feet away for 20 seconds, softening your gaze and breathing steadily.",
         },
+        {
+            "suggestion_id": "neutral_gratitude_anchor",
+            "title": "Quiet Appreciation Check-In",
+            "category": "Gratitude & Savoring",
+            "emotion_trigger": "neutral",
+            "description": (
+                "Using calm moments to notice one steady aspect of your day builds baseline emotional resilience."
+            ),
+            "action_step": "Take 30 seconds to note one small thing going smoothly in your routine today.",
+        },
     ],
 }
 
 # Alias mapping for non-canonical tags
 _EMOTION_ALIASES = {
+    "calm": "neutral",
     "love": "joy",
     "caring": "joy",
     "gratitude": "joy",
@@ -249,30 +310,58 @@ def normalize_emotion(emotion: str) -> str:
     return _EMOTION_ALIASES.get(e, e if e in RECOMMENDATION_CATALOG else "neutral")
 
 
+def _rank_candidates(
+    items: list[dict[str, str]],
+    exclude_ids: set[str] | None = None,
+    deprioritize_ids: set[str] | None = None,
+) -> list[dict[str, str]]:
+    """Filter out excluded suggestions and push already-seen ones behind fresh picks."""
+    excl = exclude_ids or set()
+    deprio = deprioritize_ids or set()
+    fresh = [it for it in items if it["suggestion_id"] not in excl and it["suggestion_id"] not in deprio]
+    seen_ok = [it for it in items if it["suggestion_id"] not in excl and it["suggestion_id"] in deprio]
+    ranked = fresh + seen_ok
+    return ranked if ranked else list(items)
+
+
+def get_alternative_recommendation(
+    emotion_trigger: str,
+    exclude_ids: set[str] | None = None,
+) -> dict[str, Any]:
+    """Return a single fresh alternative recommendation for retry requests."""
+    canon = normalize_emotion(emotion_trigger)
+    pool = list(RECOMMENDATION_CATALOG.get(canon, RECOMMENDATION_CATALOG["neutral"]))
+    excl = exclude_ids or set()
+    candidates = [it for it in pool if it["suggestion_id"] not in excl]
+    if candidates:
+        return candidates[0]
+    # Fallback across other categories if current category exhausted
+    for other_emo, other_items in RECOMMENDATION_CATALOG.items():
+        if other_emo == canon:
+            continue
+        for it in other_items:
+            if it["suggestion_id"] not in excl:
+                return it
+    return pool[0]
+
+
 def generate_recommendations(
     dominant_emotion: str,
     emotions: dict[str, float] | None = None,
     limit: int = 3,
+    exclude_ids: set[str] | None = None,
+    deprioritize_ids: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """
-    Generate curated wellness recommendations tailored to the emotional profile.
-
-    Parameters
-    ----------
-    dominant_emotion : str
-        Primary detected emotion (e.g. sadness, anger, joy).
-    emotions : dict[str, float] | None
-        Optional dictionary of continuous confidence scores across all categories.
-    limit : int
-        Number of curated recommendations to return (default: 3).
-
-    Returns
-    -------
-    list[dict[str, Any]]
-        List of suggestion items with id, title, category, description, action_step.
+    Generate personalized, evidence-based wellness recommendations tailored to
+    the user's detected emotional profile and prior feedback history.
     """
     canon_dom = normalize_emotion(dominant_emotion)
-    primary_items = list(RECOMMENDATION_CATALOG.get(canon_dom, RECOMMENDATION_CATALOG["neutral"]))
+    primary_items = _rank_candidates(
+        list(RECOMMENDATION_CATALOG.get(canon_dom, RECOMMENDATION_CATALOG["neutral"])),
+        exclude_ids=exclude_ids,
+        deprioritize_ids=deprioritize_ids,
+    )
 
     if not emotions:
         return primary_items[:limit]
@@ -286,9 +375,13 @@ def generate_recommendations(
 
     if sorted_emos and sorted_emos[0][1] >= 0.20:
         sec_emo = sorted_emos[0][0]
-        sec_items = RECOMMENDATION_CATALOG.get(sec_emo, [])
-        if sec_items:
-            # Combine primary items with 1 secondary item
+        sec_raw = list(RECOMMENDATION_CATALOG.get(sec_emo, []))
+        if sec_raw:
+            sec_items = _rank_candidates(
+                sec_raw,
+                exclude_ids=exclude_ids,
+                deprioritize_ids=deprioritize_ids,
+            )
             primary_count = max(1, limit - 1)
             combined = primary_items[:primary_count] + [sec_items[0]]
             return combined[:limit]
