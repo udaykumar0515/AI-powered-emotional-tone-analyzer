@@ -1,4 +1,4 @@
-# MoodMentor – Milestone 1 Dependencies
+# MoodMentor Dependencies
 
 # Web framework & server
 fastapi==0.115.6
@@ -17,20 +17,25 @@ passlib[bcrypt]==1.7.4
 python-jose[cryptography]==3.3.0
 bcrypt==4.2.1
 
-# NLP
+# NLP & Transformer Inference
 nltk==3.9.1
 spacy==3.8.16
 vaderSentiment==3.3.2
+torch>=2.1.0
+transformers>=4.40.0
+
+# PDF Reports & Exports
+reportlab>=4.0.0
 
 # HTTP client (Streamlit -> FastAPI)
 requests==2.32.3
 
-# Environment
+# Environment & Encoding
 python-dotenv==1.0.1
-
-# Multipart form support for FastAPI
 python-multipart==0.0.20
-
-# Validation & Encoding
 email-validator>=2.0.0
 chardet>=5.0.0
+
+# Automated Testing
+pytest>=8.0.0
+httpx>=0.27.0

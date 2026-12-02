@@ -1,8 +1,9 @@
 """
-database.py – SQLAlchemy engine and session factory.
+database.py – SQLAlchemy engine, automatic SQLite fallback, and session factory.
 
 Reads connection credentials from environment variables via python-dotenv.
-All database operations in route handlers must use get_db() as a dependency.
+Uses DATABASE_URL when explicitly set; otherwise attempts MySQL and falls back
+gracefully to local SQLite (`moodmentor.db`) if MySQL is unavailable on a fresh device.
 """
 
 import os
@@ -12,23 +13,61 @@ from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 load_dotenv()
 
-DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_PORT = os.getenv("DB_PORT", "3306")
-DB_NAME = os.getenv("DB_NAME", "moodmentor")
-DB_USER = os.getenv("DB_USER", "root")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "")
+DEFAULT_SQLITE_URL = "sqlite:///./moodmentor.db"
 
-DATABASE_URL = (
-    f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
-    "?charset=utf8mb4"
-)
 
-engine = create_engine(
-    DATABASE_URL,
-    pool_pre_ping=True,   # detect stale connections
-    pool_recycle=1800,    # recycle connections every 30 min
-    echo=False,
-)
+def _resolve_database_url() -> tuple[str, str]:
+    """Return (database_url, backend_name) with safe SQLite fallback."""
+    explicit_url = os.getenv("DATABASE_URL", "").strip()
+    if explicit_url:
+        backend_name = "sqlite" if explicit_url.startswith("sqlite") else "mysql"
+        return explicit_url, backend_name
+
+    db_backend = os.getenv("DB_BACKEND", "").strip().lower()
+    if db_backend == "sqlite":
+        return DEFAULT_SQLITE_URL, "sqlite"
+
+    db_host = os.getenv("DB_HOST", "localhost")
+    db_port = os.getenv("DB_PORT", "3306")
+    db_name = os.getenv("DB_NAME", "moodmentor")
+    db_user = os.getenv("DB_USER", "root")
+    db_password = os.getenv("DB_PASSWORD", "")
+
+    mysql_url = (
+        f"mysql+pymysql://{db_user}:{db_password}@{db_host}:{db_port}/{db_name}"
+        "?charset=utf8mb4"
+    )
+
+    # Probe MySQL quickly; fall back to local SQLite if unreachable (e.g., fresh device)
+    try:
+        probe_engine = create_engine(
+            mysql_url,
+            connect_args={"connect_timeout": 2},
+            pool_pre_ping=True,
+        )
+        with probe_engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        probe_engine.dispose()
+        return mysql_url, "mysql"
+    except Exception:
+        return DEFAULT_SQLITE_URL, "sqlite"
+
+
+DATABASE_URL, ACTIVE_DB_BACKEND = _resolve_database_url()
+
+if ACTIVE_DB_BACKEND == "sqlite":
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args={"check_same_thread": False},
+        echo=False,
+    )
+else:
+    engine = create_engine(
+        DATABASE_URL,
+        pool_pre_ping=True,
+        pool_recycle=1800,
+        echo=False,
+    )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -39,11 +78,7 @@ class Base(DeclarativeBase):
 
 
 def get_db():
-    """
-    FastAPI dependency that yields a database session and closes it afterwards.
-    Usage:
-        db: Session = Depends(get_db)
-    """
+    """FastAPI dependency yielding a database session and closing it afterwards."""
     db = SessionLocal()
     try:
         yield db
@@ -52,17 +87,13 @@ def get_db():
 
 
 def init_db():
-    """
-    Create all tables defined in ORM models.
-    Import models before calling this so SQLAlchemy is aware of them.
-    """
-    # Import models here to register them with Base before create_all
+    """Create all tables defined in ORM models."""
     from backend.models import db_models  # noqa: F401
     Base.metadata.create_all(bind=engine)
 
 
 def check_connection() -> bool:
-    """Return True if the database is reachable, False otherwise."""
+    """Return True if the active database is reachable, False otherwise."""
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
