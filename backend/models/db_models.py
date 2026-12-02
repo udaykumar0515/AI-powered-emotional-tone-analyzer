@@ -33,6 +33,10 @@ class User(Base):
     name: str = Column(String(120), nullable=False)
     email: str = Column(String(255), unique=True, nullable=False, index=True)
     password_hash: str = Column(String(255), nullable=False)
+    age: int | None = Column(Integer, nullable=True)
+    gender: str | None = Column(String(40), nullable=True)
+    occupation: str | None = Column(String(120), nullable=True)
+    wellness_goal: str | None = Column(String(120), nullable=True)
     created_at: datetime = Column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),

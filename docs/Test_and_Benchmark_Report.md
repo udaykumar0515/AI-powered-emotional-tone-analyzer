@@ -15,7 +15,7 @@ python -m pytest -v
 | Test Module | Coverage Scope | Status |
 |---|---|---|
 | `tests/test_auth.py` | Registration, login, JWT validation, password exclusion, cross-user isolation | Passed |
-| `tests/test_profile.py` | Profile fetch, display name update, blank-name `422` validation | Passed |
+| `tests/test_profile.py` | Profile fetch, display name & demographic/wellness updates (`age`, `gender`, `occupation`, `wellness_goal`), blank-name `422` | Passed |
 | `tests/test_nlp.py` | Preprocessing, lemmatization, negation preservation, VADER polarity, batched `analyse_many` | Passed |
 | `tests/test_dataset_prep.py` | Canonical 6-class taxonomy, GoEmotions/SemEval/ISEAR label maps, crisis lexicon | Passed |
 | `tests/test_emotion_service.py` | DistilBERT inference, score bounds, crisis detection, dual pipeline serialization | Passed |
@@ -24,7 +24,7 @@ python -m pytest -v
 | `tests/test_recommendation.py` | Personalization catalog, secondary emotion blending, feedback, analytics KPI, habits | Passed |
 | `tests/test_e2e.py` | Full audit trail (auth -> analyze -> recommend -> retry -> feedback -> habits -> trends -> search/filters -> export -> clear/delete), digits/symbols-only `422` edge cases, uncertainty guardrail, CLI | Passed |
 
-**Total Automated Tests Passed:** **102 / 102** (`0` failed, `0` skipped, exit code `0`).
+**Total Automated Tests Passed:** **103 / 103** (`0` failed, `0` skipped, exit code `0`).
 
 ---
 

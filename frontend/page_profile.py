@@ -1,10 +1,20 @@
 """
-page_profile.py – Authenticated profile, theme-consistent account settings, and privacy controls.
+page_profile.py – Authenticated profile, demographic/wellness preferences, and privacy controls.
 """
 
 import streamlit as st
 from frontend import api_client
 from frontend.theme import get_current_theme
+
+_GENDER_OPTIONS = ["Prefer not to say", "Male", "Female", "Non-binary", "Other"]
+_GOAL_OPTIONS = [
+    "General Well-Being",
+    "Stress Management",
+    "Work-Life Balance",
+    "Emotional Awareness",
+    "Better Focus",
+    "Mindful Habits",
+]
 
 
 def _require_auth() -> bool:
@@ -68,6 +78,10 @@ div[data-testid="stFormSubmitButton"] button * {{
     user = resp["data"]
     user_name = user.get("name", "User")
     user_email = user.get("email", "")
+    user_age = user.get("age")
+    user_gender = user.get("gender") or "Prefer not to say"
+    user_occupation = user.get("occupation") or ""
+    user_goal = user.get("wellness_goal") or "General Well-Being"
     created_at = user.get("created_at", "")[:10]
 
     hist_resp = api_client.get_history(token, limit=1)
@@ -75,22 +89,26 @@ div[data-testid="stFormSubmitButton"] button * {{
     if hist_resp.get("status_code") == 200:
         total_analyses = hist_resp.get("data", {}).get("total", 0)
 
-    initials = "".join([part[0].upper() for part in user_name.split()[:2]]) or "U"
+    # Clean profile header card (without stray avatar badge)
+    meta_parts = [f"Member since: {created_at}"]
+    if user_age:
+        meta_parts.append(f"Age: {user_age}")
+    if user.get("gender") and user.get("gender") != "Prefer not to say":
+        meta_parts.append(f"Gender: {user['gender']}")
+    if user_occupation:
+        meta_parts.append(f"Role: {user_occupation}")
+    meta_line = "  •  ".join(meta_parts)
+
     st.markdown(
         f"""
-<div class="profile-header-card">
-    <div class="profile-avatar">{initials}</div>
-    <div style="flex: 1;">
-        <h2 style="margin: 0; color: {t['heading_color']};">{user_name}</h2>
-        <div style="color: {t['text_secondary']}; font-size: 0.95rem; margin-top: 4px;">{user_email}</div>
-        <div style="color: {t['text_muted']}; font-size: 0.85rem; margin-top: 2px;">Member since: {created_at}</div>
-    </div>
+<div class="welcome-card" style="margin-bottom: 1.25rem;">
+    <h2 style="margin: 0; color: {t['heading_color']};">{user_name}</h2>
+    <div style="color: {t['text_secondary']}; font-size: 0.95rem; margin-top: 4px;">{user_email}</div>
+    <div style="color: {t['text_muted']}; font-size: 0.85rem; margin-top: 4px;">{meta_line}</div>
 </div>
 """,
         unsafe_allow_html=True,
     )
-
-    st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
 
     col_left, col_right = st.columns([1.1, 0.9])
 
@@ -98,16 +116,64 @@ div[data-testid="stFormSubmitButton"] button * {{
         st.markdown("### Account Settings")
         with st.form("profile_form"):
             new_name = st.text_input("Full Name", value=user_name, key="profile_edit_name")
-            submitted = st.form_submit_button("Update Display Name", use_container_width=True)
+
+            f_col1, f_col2 = st.columns(2)
+            with f_col1:
+                age_val = st.number_input(
+                    "Age (optional, 0 = unset)",
+                    min_value=0,
+                    max_value=120,
+                    value=int(user_age) if user_age else 0,
+                    step=1,
+                    key="profile_edit_age",
+                )
+            with f_col2:
+                gender_idx = _GENDER_OPTIONS.index(user_gender) if user_gender in _GENDER_OPTIONS else 0
+                new_gender = st.selectbox(
+                    "Gender",
+                    options=_GENDER_OPTIONS,
+                    index=gender_idx,
+                    key="profile_edit_gender",
+                )
+
+            f_col3, f_col4 = st.columns(2)
+            with f_col3:
+                new_occupation = st.text_input(
+                    "Role / Occupation",
+                    value=user_occupation,
+                    placeholder="e.g., Software Engineer, Student",
+                    key="profile_edit_occupation",
+                )
+            with f_col4:
+                goal_idx = _GOAL_OPTIONS.index(user_goal) if user_goal in _GOAL_OPTIONS else 0
+                new_goal = st.selectbox(
+                    "Wellness Focus",
+                    options=_GOAL_OPTIONS,
+                    index=goal_idx,
+                    key="profile_edit_goal",
+                )
+
+            submitted = st.form_submit_button("Save Profile Details", use_container_width=True)
 
         if submitted:
             if not new_name.strip():
                 st.error("Display name cannot be empty.")
+            elif 1 <= age_val < 13:
+                st.error("If provided, age must be at least 13.")
             else:
-                update_resp = api_client.update_profile(token, new_name.strip())
+                parsed_age = int(age_val) if age_val >= 13 else None
+                parsed_gender = None if new_gender == "Prefer not to say" else new_gender
+                update_resp = api_client.update_profile(
+                    token=token,
+                    name=new_name.strip(),
+                    age=parsed_age,
+                    gender=parsed_gender,
+                    occupation=new_occupation.strip() or None,
+                    wellness_goal=new_goal,
+                )
                 if update_resp["status_code"] == 200:
                     st.session_state.user = update_resp["data"]
-                    st.success("Display name updated successfully.")
+                    st.success("Profile details updated successfully.")
                     st.rerun()
                 elif update_resp["status_code"] == 401:
                     st.error("Session expired. Please log in again.")
@@ -115,7 +181,8 @@ div[data-testid="stFormSubmitButton"] button * {{
                     st.session_state.page = "login"
                     st.rerun()
                 else:
-                    st.error("Could not update name.")
+                    detail = update_resp.get("data", {}).get("detail", "Could not update profile.")
+                    st.error(detail)
 
         st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
         if st.button("Sign Out of MoodMentor", key="btn_profile_logout"):
@@ -187,7 +254,7 @@ div[data-testid="stFormSubmitButton"] button * {{
     <div class="feature-icon">🛡️</div>
     <div class="feature-title">Data Privacy & Isolation</div>
     <div class="feature-desc" style="font-size: 0.85rem; line-height: 1.45;">
-        Your analysis reflections are strictly isolated to your authenticated account. 
+        Your analysis reflections and profile details are strictly isolated to your authenticated account. 
         Records are never visible to other users. You retain full control to view, export, clear, 
         or permanently delete your account and entries at any time.
     </div>

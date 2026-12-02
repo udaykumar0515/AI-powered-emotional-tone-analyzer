@@ -89,11 +89,25 @@ def get_profile(token: str) -> dict:
     )
 
 
-def update_profile(token: str, name: str) -> dict:
+def update_profile(
+    token: str,
+    name: str,
+    age: int | None = None,
+    gender: str | None = None,
+    occupation: str | None = None,
+    wellness_goal: str | None = None,
+) -> dict:
+    payload: dict = {
+        "name": name,
+        "age": age,
+        "gender": gender,
+        "occupation": occupation,
+        "wellness_goal": wellness_goal,
+    }
     return _request(
         "PUT",
         f"{BASE_URL}/profile/",
-        json={"name": name},
+        json=payload,
         headers=_headers(token),
     )
 

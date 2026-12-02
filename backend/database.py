@@ -8,7 +8,7 @@ gracefully to local SQLite (`moodmentor.db`) if MySQL is unavailable on a fresh 
 
 import os
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 load_dotenv()
@@ -87,9 +87,27 @@ def get_db():
 
 
 def init_db():
-    """Create all tables defined in ORM models."""
+    """Create all tables defined in ORM models and migrate any newly added User columns."""
     from backend.models import db_models  # noqa: F401
     Base.metadata.create_all(bind=engine)
+
+    # Lightweight idempotent column migration for existing SQLite / MySQL tables
+    try:
+        inspector = inspect(engine)
+        if "users" in inspector.get_table_names():
+            existing_cols = {c["name"] for c in inspector.get_columns("users")}
+            migrations = [
+                ("age", "INTEGER NULL"),
+                ("gender", "VARCHAR(40) NULL"),
+                ("occupation", "VARCHAR(120) NULL"),
+                ("wellness_goal", "VARCHAR(120) NULL"),
+            ]
+            with engine.begin() as conn:
+                for col_name, col_def in migrations:
+                    if col_name not in existing_cols:
+                        conn.execute(text(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}"))
+    except Exception:
+        pass
 
 
 def check_connection() -> bool:

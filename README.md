@@ -107,13 +107,13 @@ python -m streamlit run frontend/app.py --server.port 8501
 
 ---
 
-## Automated Tests (102 Passing)
+## Automated Tests (103 Passing)
 
 Run the full unit, integration, edge-case, and end-to-end test suite:
 ```powershell
 python -m pytest -v
 ```
-All **102 tests** pass (covering auth, profile/account deletion, NLP preprocessing, DistilBERT classification, uncertainty & crisis guardrails, history isolation/search/filters, recommendation personalization/retry/habits/trends, CLI, CSV/PDF exports, and full E2E audit trail).
+All **103 tests** pass (covering auth, profile/account deletion, NLP preprocessing, DistilBERT classification, uncertainty & crisis guardrails, history isolation/search/filters, recommendation personalization/retry/habits/trends, CLI, CSV/PDF exports, and full E2E audit trail).
 
 ---
 
@@ -186,7 +186,7 @@ infosys_springboard_emotional_tone_analyzer/
 │   ├── train_emotion_model.py   # Transformer fine-tuning script
 │   ├── evaluate_models.py       # Classification metrics & comparison
 │   └── benchmark_throughput.py  # 500-entry throughput verification
-├── tests/                       # 102 automated pytest unit, integration & E2E tests
+├── tests/                       # 103 automated pytest unit, integration & E2E tests
 ├── docs/                        # Architecture, data contracts, model & benchmark reports
 ├── pyproject.toml               # PEP 621 package & CLI entry point configuration
 ├── requirements.txt             # Pinned project dependencies

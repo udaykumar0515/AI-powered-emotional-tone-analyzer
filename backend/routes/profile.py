@@ -41,10 +41,18 @@ def update_profile(
     db: Session = Depends(get_db),
 ) -> UserOut:
     """
-    Update the display name of the bearer-token holder.
-    Email changes are not supported.
+    Update profile fields (name, age, gender, occupation, wellness_goal)
+    for the authenticated bearer-token holder. Email changes are not supported.
     """
     current_user.name = body.name
+    if "age" in body.model_fields_set:
+        current_user.age = body.age
+    if "gender" in body.model_fields_set:
+        current_user.gender = body.gender
+    if "occupation" in body.model_fields_set:
+        current_user.occupation = body.occupation
+    if "wellness_goal" in body.model_fields_set:
+        current_user.wellness_goal = body.wellness_goal
     try:
         db.commit()
         db.refresh(current_user)

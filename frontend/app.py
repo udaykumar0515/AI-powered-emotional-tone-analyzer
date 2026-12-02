@@ -998,8 +998,8 @@ def nav_bar() -> None:
             st.session_state.token = None
             st.session_state.user = None
             go("home")
-        mode_btn_icon = "☀️ Light" if is_dark else "🌙 Dark"
-        if cols[6].button(mode_btn_icon, key="nav_mode_toggle_auth", use_container_width=True):
+        mode_btn_label = "Light" if is_dark else "Dark"
+        if cols[6].button(mode_btn_label, key="nav_mode_toggle_auth", use_container_width=True):
             st.session_state.dark_mode = not st.session_state.dark_mode
             st.rerun()
     else:
@@ -1036,8 +1036,8 @@ def nav_bar() -> None:
             go("login")
         if cols[6].button("Get Started", key="nav_register", use_container_width=True):
             go("register")
-        mode_btn_icon = "☀️ Light" if is_dark else "🌙 Dark"
-        if cols[7].button(mode_btn_icon, key="nav_mode_toggle", use_container_width=True):
+        mode_btn_label = "Light" if is_dark else "Dark"
+        if cols[7].button(mode_btn_label, key="nav_mode_toggle", use_container_width=True):
             st.session_state.dark_mode = not st.session_state.dark_mode
             st.rerun()
 

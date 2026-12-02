@@ -39,6 +39,10 @@ class UserOut(BaseModel):
     id: int
     name: str
     email: str
+    age: int | None = None
+    gender: str | None = None
+    occupation: str | None = None
+    wellness_goal: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -46,6 +50,10 @@ class UserOut(BaseModel):
 
 class ProfileUpdateRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
+    age: int | None = Field(default=None, ge=13, le=120)
+    gender: str | None = Field(default=None, max_length=40)
+    occupation: str | None = Field(default=None, max_length=120)
+    wellness_goal: str | None = Field(default=None, max_length=120)
 
     @field_validator("name")
     @classmethod
@@ -53,6 +61,14 @@ class ProfileUpdateRequest(BaseModel):
         if not v.strip():
             raise ValueError("Name must not be blank.")
         return v.strip()
+
+    @field_validator("gender", "occupation", "wellness_goal")
+    @classmethod
+    def strip_optional(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        return cleaned if cleaned else None
 
 
 # ── Sentiment & Emotion ───────────────────────────────────────────────────────
