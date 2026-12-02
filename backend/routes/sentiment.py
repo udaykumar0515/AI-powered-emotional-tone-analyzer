@@ -71,6 +71,45 @@ def _persist_history_record(
     return record.id
 
 
+def _analyze_batch(texts: list[str]) -> list[dict]:
+    """Run batched VADER baseline and deep emotion classification on multiple texts."""
+    vader_results = nlp.analyse_many(texts)
+    clf = get_emotion_classifier()
+    emo_results = clf.classify_many([v["original_text"] for v in vader_results])
+    combined: list[dict] = []
+    for v_res, e_res in zip(vader_results, emo_results):
+        v_res.update(e_res)
+        combined.append(v_res)
+    return combined
+
+
+def _persist_history_batch(
+    db: Session,
+    user_id: int,
+    texts: list[str],
+    analysis_dicts: list[dict],
+    source_type: str = "file",
+) -> list[int]:
+    """Persist multiple analysis records in a single transaction."""
+    records = [
+        AnalysisHistory(
+            user_id=user_id,
+            original_text=t[:2000],
+            dominant_emotion=ad.get("dominant_emotion", "neutral"),
+            emotion_scores_json=json.dumps(ad.get("emotions", {})),
+            sentiment_label=ad.get("sentiment_label", "Neutral"),
+            compound_score=ad.get("compound_score", 0.0),
+            source_type=source_type,
+        )
+        for t, ad in zip(texts, analysis_dicts)
+    ]
+    db.add_all(records)
+    db.commit()
+    for r in records:
+        db.refresh(r)
+    return [r.id for r in records]
+
+
 # ── Text string analysis ──────────────────────────────────────────────────────
 
 @router.post(
@@ -209,17 +248,15 @@ async def analyze_file(
             detail=f"No valid text found in column '{target_col}'.",
         )
 
-    results = []
-    for t in texts:
-        res = _analyze_single(t)
-        record_id = _persist_history_record(
-            db=db,
-            user_id=current_user.id,
-            text=t,
-            analysis_dict=res,
-            source_type="file",
-        )
-        res["saved_history_id"] = record_id
-        results.append(res)
+    results = _analyze_batch(texts)
+    record_ids = _persist_history_batch(
+        db=db,
+        user_id=current_user.id,
+        texts=texts,
+        analysis_dicts=results,
+        source_type="file",
+    )
+    for res, rid in zip(results, record_ids):
+        res["saved_history_id"] = rid
 
     return _build_response(results)

@@ -176,6 +176,18 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_benchmark(args: argparse.Namespace) -> int:
+    from scripts.benchmark_throughput import run_benchmark
+
+    report = run_benchmark(
+        num_entries=args.entries,
+        batch_size=args.batch_size,
+        save_report=not args.no_save,
+    )
+    print(json.dumps(report, indent=2))
+    return 0 if report["target_met"] else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="moodmentor",
@@ -204,6 +216,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--backend-only", action="store_true")
     p_serve.add_argument("--frontend-only", action="store_true")
     p_serve.set_defaults(func=cmd_serve)
+
+    p_bench = sub.add_parser("benchmark", help="Run 500-entry performance throughput benchmark")
+    p_bench.add_argument("--entries", type=int, default=500, help="Number of journal entries")
+    p_bench.add_argument("--batch-size", type=int, default=32, help="Transformer batch size")
+    p_bench.add_argument("--no-save", action="store_true", help="Do not write docs/benchmark_results.json")
+    p_bench.set_defaults(func=cmd_benchmark)
 
     return parser
 

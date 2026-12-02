@@ -1,0 +1,21 @@
+{
+  "timestamp_utc": "2026-12-02T06:35:54.160903+00:00",
+  "environment": {
+    "python": "3.14.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "device": "cpu"
+  },
+  "num_entries": 500,
+  "batch_size": 32,
+  "model_load_seconds": 4.963,
+  "pipeline_breakdown_seconds": {
+    "nlp_preprocessing_and_vader": 0.805,
+    "distilbert_emotion_inference": 6.069,
+    "recommendation_generation": 0.002
+  },
+  "total_processing_seconds": 6.876,
+  "entries_per_second": 72.72,
+  "target_seconds": 120.0,
+  "target_met": true,
+  "recommendations_generated": 1500
+}

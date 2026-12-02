@@ -128,9 +128,57 @@ class EmotionClassifier:
             "crisis_flag": crisis,
         }
 
-    def classify_many(self, texts: list[str]) -> list[dict]:
-        """Classify a batch of texts using the fine-tuned transformer."""
-        return [self.classify(t) for t in texts]
+    def classify_many(self, texts: list[str], batch_size: int = 32) -> list[dict]:
+        """Classify a batch of texts efficiently using batched transformer inference."""
+        if not texts:
+            return []
+
+        results: list[Optional[dict]] = [None] * len(texts)
+        valid_indices: list[int] = []
+        valid_texts: list[str] = []
+
+        for idx, text in enumerate(texts):
+            if not text or not text.strip():
+                results[idx] = {
+                    "dominant_emotion": "neutral",
+                    "emotions": {label: 0.0 for label in EMOTION_LABELS},
+                    "crisis_flag": False,
+                }
+            else:
+                valid_indices.append(idx)
+                valid_texts.append(text[:2000])
+
+        for start in range(0, len(valid_texts), batch_size):
+            chunk = valid_texts[start : start + batch_size]
+            chunk_indices = valid_indices[start : start + batch_size]
+
+            inputs = self.tokenizer(
+                chunk,
+                truncation=True,
+                padding=True,
+                max_length=128,
+                return_tensors="pt",
+            )
+            inputs = {k: v.to(self.device) for k, v in inputs.items()}
+
+            with torch.no_grad():
+                outputs = self.model(**inputs)
+                probs_batch = torch.sigmoid(outputs.logits).cpu().numpy()
+
+            for offset, orig_idx in enumerate(chunk_indices):
+                probs = probs_batch[offset]
+                scores = {
+                    label: round(float(probs[i]), 4)
+                    for i, label in enumerate(EMOTION_LABELS)
+                }
+                dominant = max(scores, key=scores.get)
+                results[orig_idx] = {
+                    "dominant_emotion": dominant,
+                    "emotions": scores,
+                    "crisis_flag": self.check_crisis(chunk[offset]),
+                }
+
+        return [r for r in results if r is not None]
 
 
 @lru_cache(maxsize=1)

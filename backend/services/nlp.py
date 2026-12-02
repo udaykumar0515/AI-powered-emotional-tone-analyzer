@@ -174,5 +174,31 @@ def analyse(text: str) -> dict:
 
 
 def analyse_many(texts: list[str]) -> list[dict]:
-    """Run analyse() on each non-empty text in *texts*."""
-    return [analyse(t) for t in texts if t and t.strip()]
+    """Run batched preprocessing and VADER analysis on each non-empty text in *texts*."""
+    non_empty = [t for t in texts if t and t.strip()]
+    if not non_empty:
+        return []
+
+    norm_texts = [_normalise_whitespace(_unicode_normalise(t)).lower() for t in non_empty]
+    results: list[dict] = []
+    for raw_text, doc in zip(non_empty, _nlp.pipe(norm_texts, batch_size=64)):
+        tokens = [
+            token.lemma_
+            for token in doc
+            if not token.is_space
+            and token.lemma_.lower() not in _FILTERED_STOPWORDS
+            and not token.is_punct
+        ]
+        scores = _vader.polarity_scores(_vader_input(raw_text))
+        results.append(
+            {
+                "original_text": raw_text,
+                "processed_text": " ".join(tokens),
+                "sentiment_label": classify_compound(scores["compound"]),
+                "compound_score": round(scores["compound"], 4),
+                "positive_score": round(scores["pos"], 4),
+                "negative_score": round(scores["neg"], 4),
+                "neutral_score": round(scores["neu"], 4),
+            }
+        )
+    return results
