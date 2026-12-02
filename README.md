@@ -1,149 +1,203 @@
-# MoodMentor – AI-Powered Emotional Tone Analyzer
+# MoodMentor – AI-Powered Emotional Tone Analyzer & Wellness Platform
 
-**MoodMentor** is a full-stack AI web application for employee emotional tone reflection and workplace wellness management. Extending from baseline VADER polarity analysis (Milestone 1), Milestone 2 integrates deep **multi-label emotion classification** using transformer architectures (**DistilBERT** alongside **BERT**) evaluated on GoEmotions, SemEval-2018 Task 1, and held-out ISEAR benchmarks, complete with persistent user-isolated reflection history and a polished, calming light-mode design system.
+**MoodMentor** is a full-stack, `pip`-installable AI platform for personal and workplace emotional tone reflection, trend analytics, and actionable micro-habit guidance. It combines a rule-based **VADER** polarity baseline with a fine-tuned **DistilBERT** multi-label emotion classifier, responsible-AI uncertainty and safety guardrails, personalized wellness recommendations with feedback persistence, and interactive **CSV / PDF** reporting across full light and dark themes.
 
-Developed as part of the **Infosys Springboard Virtual Internship 7.0**.
-
----
-
-## 🌿 Core Features (Milestone 1 & 2)
-
-- **Authentication & Security:** User registration & login with **bcrypt** password hashing and **JWT** session tokens.
-- **NLP Preprocessing:** Text cleaning with **spaCy** & **NLTK** (tokenisation, lemmatisation, stop-word filtering with negation preservation).
-- **Dual Sentiment & Emotion Engine:**
-  - **Baseline:** VADER rule-based polarity classification (**Positive**, **Negative**, **Neutral**) with compound and component scores.
-  - **Deep Emotion Classification (Milestone 2):** Fine-grained multi-label emotion prediction (**Joy**, **Sadness**, **Anger**, **Fear**, **Love**, **Surprise**, **Neutral**) with individual continuous confidence scores $[0.0, 1.0]$.
-- **Responsible AI Guardrails:** Automated crisis and acute emotional distress keyword detection triggering immediate support resources and non-clinical self-reflection notices.
-- **Persistent Analysis History & Data Isolation:** Automatic persistence of every analysis to MySQL / SQLite, strictly scoped to the authenticated user ID with complete user isolation and self-service record deletion.
-- **Calming Workplace Wellness UI:** Modern, accessible, warm light palette (warm ivory `#faf8f5`, soft lilac `#f6f3f9`, deep plum `#4a2545`, dusty rose `#c06c84`, and charcoal slate `#2b2d42`) with post-login section navigation (Dashboard, Analysis, History, Profile).
-- **Bulk File Upload Support:** Process plain text (`.txt`) and tabular (`.csv`) datasets in batch.
+Developed for the **Infosys Springboard Virtual Internship 7.0**.
 
 ---
 
-## 🛠️ Tech Stack
+## Core Capabilities
 
-- **Frontend:** Streamlit 1.41.1 (Custom Light Theme & Generative Cards)
-- **Backend API:** FastAPI 0.115.6, Uvicorn 0.32.1
-- **Database & ORM:** MySQL, SQLite fallback, SQLAlchemy 2.0.36, PyMySQL
-- **NLP & Transformers:** spaCy (`en_core_web_sm`), NLTK 3.9.1, VADER (`vaderSentiment`), DistilBERT / BERT
-- **Security:** Passlib (bcrypt), python-jose (JWT)
-- **Testing:** Pytest (44 automated unit & regression tests)
-
----
-
-## 📊 Milestone 2 Model Comparison & Benchmarks
-
-| Model | Architecture | Parameters | Avg Inference Latency | Emotion Categories | GoEmotions Test Macro F1 | GoEmotions Test Micro F1 |
-|---|---|---|---|---|---|---|
-| **VADER Baseline** | Lexicon / Rule-based | 0 M | ~5 ms | 3 (Polarity) | N/A (Polarity only) | 71.4% (Polarity) |
-| **BERT-base-uncased (Benchmark)** | Transformer (12-layer) | 110 M | ~180 ms (CPU) / ~35 ms (GPU) | 7 (Multi-Label) | ~52.1% | ~58.4% |
-| **DistilBERT-base-uncased (Selected & Deployed)** | Distilled Transformer (6-layer) | 66 M | ~55 ms (CPU) / ~14 ms (GPU) | 7 (Multi-Label) | **54.13%** | **61.02%** |
-
-*Checkpoint artifacts saved in `backend/models/trained_emotion_model/`. Complete evaluation metrics and per-class reports are available in `docs/evaluation_results.json` and `docs/Milestone_2_Report.md`.*
+- **Dual Sentiment & Deep Emotion Engine:**
+  - **VADER Baseline:** Polarity classification (`Positive`, `Negative`, `Neutral`) with compound and component scores.
+  - **DistilBERT Emotion Classifier:** Continuous confidence scores $[0.0, 1.0]$ across 6 canonical categories (**Joy, Sadness, Anger, Fear, Surprise, Neutral/Calm**). Subtle/balanced predictions are presented as **Calm** in the UI and exported reports.
+- **Responsible AI & Input Guardrails:**
+  - **Uncertainty Flagging:** Flags low-confidence (`< 0.45`) or close mixed-tone predictions (`margin < 0.08`) so users treat outputs as statistical self-reflection guides rather than clinical diagnoses.
+  - **Crisis Escalation:** Automated keyword screening triggers immediate crisis helpline resources when urgent distress signals appear.
+  - **Consent & Input Validation:** Requires explicit processing consent in the UI and cleanly rejects empty, whitespace, digits-only, or symbol-only inputs (`422`).
+- **Personalized Wellness Recommendations & Habit Tracking:**
+  - Evidence-based micro-actions tailored to primary & secondary detected emotions, deprioritizing previously seen items and filtering out rejected practices.
+  - Users can **Accept** (`✓ I'll try this`), **Reject** (`✕ Not for me`), **Swap** (`↻ Try another`), or **Remove** saved habits from their personal toolkit, measured against an **80% relevance target**.
+  - **Trend-Linked Insights:** Automatically detects repeated stress/negative emotional patterns across recent reflections and surfaces targeted restorative practices on the Dashboard.
+- **Interactive Dashboard, Search, Filters & Reports:**
+  - Keyword search, emotion/polarity filtering, compound polarity trend charts, **CSV** and **PDF** report downloads, and fast batched `.txt` / `.csv` corpus analysis (up to 500 entries).
+  - Universal light and dark theme across all pages (including auth and profile).
+- **Security, User Isolation & Privacy Controls:**
+  - `bcrypt` password hashing, stateless JWT authentication, strict per-user database isolation, and self-service **Clear All History** and **Delete Account** controls.
 
 ---
 
-## 🚀 Quickstart
+## System Architecture
 
-### 1. Configure Environment
-Create `.env` from template:
+```
+┌──────────────────┐     HTTP / JSON      ┌──────────────────────────────┐
+│  Streamlit UI    │ ◄──────────────────► │  FastAPI Backend (:8000)     │
+│  & CLI (`moodmentor`)                   │  - Auth & Profile Routes     │
+└──────────────────┘                      │  - Sentiment & File Routes   │
+                                          │  - History Search & Filters  │
+                                          │  - Recommendations & Trends  │
+                                          └──────────────┬───────────────┘
+                                                         │
+          ┌──────────────────────────────────────────────┼──────────────────────────────────────────┐
+          ▼                                              ▼                                          ▼
+┌──────────────────────┐                      ┌──────────────────────┐                   ┌──────────────────────┐
+│ Preprocessing + VADER│                      │ DistilBERT Classifier│                   │ MySQL / SQLite ORM   │
+│ (spaCy + NLTK)       │                      │ + Safety & Confidence│                   │ Users, History,      │
+└──────────────────────┘                      └──────────────────────┘                   │ RecommendationFeedback│
+                                                                                         └──────────────────────┘
+```
+
+See [docs/Architecture_and_Data_Contracts.md](docs/Architecture_and_Data_Contracts.md) for detailed module boundaries, JSON data contracts, error responses, and ID linking.
+
+---
+
+## Performance & Model Benchmarks
+
+- **Held-Out Model Evaluation (500-sample test split, seed 42):**
+  - **DistilBERT-base-uncased (Deployed):** **70.39% Macro F1**, **72.12% Micro F1**, **59.20% Exact-Match Accuracy** (**82.1% Joy F1**, **75.0% Fear F1**).
+  - Details in [docs/Evaluation_and_Model_Report.md](docs/Evaluation_and_Model_Report.md) and [docs/evaluation_results.json](docs/evaluation_results.json).
+- **500-Entry Throughput Benchmark (CPU):**
+  - **Total Time (500 journal entries):** **6.876 seconds** (`72.72 entries/sec` — target: `< 120s`), generating 1,500 tailored recommendations in **0.002s**.
+  - Verified logs in [docs/benchmark_results.json](docs/benchmark_results.json) and [docs/Test_and_Benchmark_Report.md](docs/Test_and_Benchmark_Report.md).
+
+---
+
+## Installation & Quickstart (Fresh Device)
+
+### 1. Install Package & Dependencies
+```powershell
+python -m pip install -r requirements.txt
+python -m pip install --no-deps -e .
+```
+*(If `moodmentor` is not on your shell `PATH`, replace `moodmentor` below with `python -m moodmentor.cli`.)*
+
+### 2. Configure Environment
 ```powershell
 Copy-Item .env.example .env
 ```
-Fill in your local MySQL credentials and JWT secret in `.env`.
+Edit `.env` with your `SECRET_KEY` and database settings. If MySQL is unavailable or `DB_BACKEND=sqlite` is set, MoodMentor automatically falls back to a local SQLite database (`moodmentor.db`).
 
-### 2. Initialize Database
+### 3. Initialize Database & Check Readiness
 ```powershell
-python init_db.py
+python -m moodmentor.cli init-db
+python -m moodmentor.cli info
 ```
 
-### 3. Run Automated Tests (44 Tests)
+### 4. CLI Usage Examples
+Analyze a single reflection or batch `.csv` / `.txt` corpus directly from the terminal:
 ```powershell
-python -m pytest tests/test_nlp.py tests/test_dataset_prep.py tests/test_emotion_service.py tests/test_history.py -v
+python -m moodmentor.cli analyze --text "I feel worried today about tomorrow's review."
+python -m moodmentor.cli analyze --file sample_reviews.csv --column text --output batch_report.csv
+python -m moodmentor.cli benchmark --entries 500
 ```
 
-### 4. Prepare Datasets & Run Benchmarks (Milestone 2)
+### 5. Launch Web Application (Backend + Frontend)
+Option A (single command):
 ```powershell
-python scripts/prepare_datasets.py
-python scripts/evaluate_models.py
+python -m moodmentor.cli serve
 ```
-
-### 5. Start Backend API
+Option B (two terminals):
 ```powershell
+# Terminal 1 – FastAPI Backend (Docs: http://127.0.0.1:8000/docs)
 python -m uvicorn backend.main:app --port 8000
-```
-*API Docs: http://127.0.0.1:8000/docs*
 
-### 6. Start Frontend UI
-In a second terminal:
-```powershell
+# Terminal 2 – Streamlit UI (App: http://localhost:8501)
 python -m streamlit run frontend/app.py --server.port 8501
 ```
-*Web App: http://localhost:8501*
 
 ---
 
-## 🔌 API Endpoints
+## Automated Tests (102 Passing)
+
+Run the full unit, integration, edge-case, and end-to-end test suite:
+```powershell
+python -m pytest -v
+```
+All **102 tests** pass (covering auth, profile/account deletion, NLP preprocessing, DistilBERT classification, uncertainty & crisis guardrails, history isolation/search/filters, recommendation personalization/retry/habits/trends, CLI, CSV/PDF exports, and full E2E audit trail).
+
+---
+
+## API Endpoints Reference
 
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `GET` | `/health` | No | Service health check |
+| `GET` | `/health` | No | Service, database, and emotion-model readiness |
 | `POST` | `/auth/register` | No | Register new user account |
-| `POST` | `/auth/login` | No | Authenticate & receive JWT token |
-| `GET` | `/auth/me` | Yes | Get authenticated user identity |
-| `GET` | `/profile/` | Yes | View user profile & metadata |
-| `PUT` | `/profile/` | Yes | Update user display name |
-| `POST` | `/sentiment/analyze` | Yes | Dual inference (VADER + DistilBERT) with auto-persistence |
-| `POST` | `/sentiment/analyze-file` | Yes | Bulk analyze `.txt` or `.csv` files |
-| `GET` | `/history/` | Yes | Paginated list of user's saved analysis history |
-| `GET` | `/history/{id}` | Yes | Detailed single analysis record (strictly user-scoped) |
-| `DELETE` | `/history/{id}` | Yes | Delete specific analysis record belonging to the user |
+| `POST` | `/auth/login` | No | Authenticate and receive JWT token |
+| `GET` | `/auth/me` | Yes | Return authenticated user identity |
+| `GET` | `/profile/` | Yes | Retrieve profile metadata |
+| `PUT` | `/profile/` | Yes | Update display name |
+| `DELETE` | `/profile/` | Yes | Delete account and cascade all stored data |
+| `POST` | `/sentiment/analyze` | Yes | Dual VADER + DistilBERT inference with guardrails & DB save |
+| `POST` | `/sentiment/analyze-file` | Yes | Batched `.txt` or `.csv` analysis (up to 500 rows) |
+| `GET` | `/history/` | Yes | Search (`q`) & filter (`emotion`, `sentiment`) user history |
+| `GET` | `/history/{id}` | Yes | Retrieve single user-owned analysis record |
+| `DELETE` | `/history/{id}` | Yes | Delete single user-owned analysis record |
+| `DELETE` | `/history/` | Yes | Clear all history and feedback for current user |
+| `POST` | `/recommend` | Yes | Generate personalized wellness suggestions |
+| `POST` | `/recommendations/{id}/feedback` | Yes | Record `accepted` or `rejected` status |
+| `POST` | `/recommendations/{id}/retry` | Yes | Swap suggestion for an unseen alternative |
+| `DELETE` | `/recommendations/{id}` | Yes | Remove saved habit / feedback entry |
+| `GET` | `/recommendations/habits` | Yes | Retrieve all user-accepted mindful practices |
+| `GET` | `/recommendations/analytics` | Yes | Acceptance-rate metrics against `>= 80%` KPI |
+| `GET` | `/recommendations/trend-insights` | Yes | Link recent emotional trends to wellness suggestions |
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 ```
 infosys_springboard_emotional_tone_analyzer/
+├── moodmentor/
+│   ├── __init__.py              # Package version metadata
+│   └── cli.py                   # CLI entry point (analyze, init-db, info, serve, benchmark)
 ├── backend/
-│   ├── main.py              # FastAPI application entry point
-│   ├── database.py          # SQLAlchemy engine & session factory
+│   ├── main.py                  # FastAPI app entry point & lifespan DB init
+│   ├── database.py              # MySQL engine with automatic SQLite fallback
 │   ├── models/
-│   │   ├── db_models.py     # SQLAlchemy ORM models (User, AnalysisHistory)
-│   │   └── schemas.py       # Pydantic v2 validation schemas
+│   │   ├── db_models.py         # ORM models (User, AnalysisHistory, RecommendationFeedback)
+│   │   └── schemas.py           # Pydantic v2 request/response data contracts
 │   ├── routes/
-│   │   ├── auth.py          # User registration & JWT authentication
-│   │   ├── profile.py       # User profile read & update
-│   │   ├── sentiment.py     # Dual VADER + DistilBERT inference routes
-│   │   └── history.py       # User-isolated analysis history routes
+│   │   ├── auth.py              # Registration & JWT authentication
+│   │   ├── profile.py           # Profile read/update & account deletion
+│   │   ├── sentiment.py         # Single & batched dual inference endpoints
+│   │   ├── history.py           # Searchable/filterable history & bulk clear
+│   │   └── recommendation.py    # Personalized recommendations, retry, habits & trends
 │   └── services/
-│       ├── auth.py          # Passlib password hashing & JWT generation
-│       ├── nlp.py           # VADER sentiment analysis & spaCy preprocessor
-│       ├── emotion.py       # DistilBERT multi-label classifier & crisis detector
-│       └── emotion_constants.py # Canonical taxonomy, label maps & crisis lexicon
+│       ├── auth.py              # bcrypt hashing & JWT token utilities
+│       ├── nlp.py               # Batched spaCy preprocessor & VADER baseline
+│       ├── emotion.py           # Batched DistilBERT classifier, uncertainty & crisis checks
+│       ├── emotion_constants.py # Canonical 6-class taxonomy & crisis lexicon
+│       └── recommendation.py    # Curated catalog & personalization ranking
 ├── frontend/
-│   ├── app.py               # Streamlit entry point & calming design system
-│   ├── api_client.py        # Centralized HTTP client communicating with backend
-│   ├── page_home.py         # Calming landing page with platform capabilities
-│   ├── page_login.py        # User login form with instant redirection
-│   ├── page_register.py     # Account registration form with client validation
-│   ├── page_dashboard.py    # Authenticated post-login dashboard with stats & recent reflections
-│   ├── page_analysis.py     # Interactive dual-model text & batch file analysis
-│   ├── page_history.py      # Dedicated analysis history list with deletion controls
-│   └── page_profile.py      # Account settings, lifetime stats, & data privacy notice
+│   ├── app.py                   # Streamlit router & dynamic light/dark CSS theme
+│   ├── theme.py                 # Centralized palette dictionary
+│   ├── api_client.py            # Resilient FastAPI HTTP wrapper
+│   ├── export_utils.py          # CSV & PDF report generators
+│   ├── page_home.py             # Landing page
+│   ├── page_login.py            # Sign-in page
+│   ├── page_register.py         # Registration page
+│   ├── page_dashboard.py        # Metrics, polarity trend, trend insights & habits
+│   ├── page_analysis.py         # Text/file analysis, presets, consent & recommendations
+│   ├── page_history.py          # Search, filters, CSV/PDF export & deletion
+│   └── page_profile.py          # Settings, data export/clear & account deletion
 ├── scripts/
-│   ├── prepare_datasets.py  # GoEmotions, SemEval, ISEAR data preparation
-│   ├── train_emotion.py     # Reproducible transformer fine-tuning pipeline
-│   └── evaluate_models.py   # Metric calculation and benchmark evaluation
-├── tests/
-│   ├── test_nlp.py          # VADER and spaCy preprocessor test suite
-│   ├── test_dataset_prep.py # Dataset preparation, mapping, and split tests
-│   ├── test_emotion_service.py # Emotion classifier, schemas, and guardrails tests
-│   └── test_history.py      # Database models, pagination, user isolation tests
-├── docs/
-│   ├── evaluation_results.json # Benchmark metrics and per-class reports
-│   └── Milestone_2_Report.md   # Comprehensive Milestone 2 completion report
-├── init_db.py               # Database initialization script
-├── requirements.txt         # Project dependencies
-└── README.md                # Project overview and setup guide
+│   ├── prepare_datasets.py      # Dataset cleaning & mapping
+│   ├── train_emotion_model.py   # Transformer fine-tuning script
+│   ├── evaluate_models.py       # Classification metrics & comparison
+│   └── benchmark_throughput.py  # 500-entry throughput verification
+├── tests/                       # 102 automated pytest unit, integration & E2E tests
+├── docs/                        # Architecture, data contracts, model & benchmark reports
+├── pyproject.toml               # PEP 621 package & CLI entry point configuration
+├── requirements.txt             # Pinned project dependencies
+└── init_db.py                   # Standalone database initialization script
 ```
+
+---
+
+## Known Limitations & Non-Clinical Notice
+
+- **Statistical Self-Reflection Only:** MoodMentor does not provide psychiatric diagnoses, therapy, or medical advice.
+- **English Text Scope:** Preprocessing and fine-tuned weights are calibrated for English text; digits-only and symbol-only inputs are rejected (`422`).
+- **Curated Suggestion Catalog:** Recommendations come from an evidence-based curated library (ranked dynamically per user) rather than open-ended LLM text generation to guarantee safe, deterministic wellness advice.
+- **CPU Latency on Very Large Files:** CSV uploads are capped at `500` rows / `2 MB` per request to maintain predictable response times on CPU deployments.
