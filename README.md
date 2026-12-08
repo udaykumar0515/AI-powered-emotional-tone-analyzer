@@ -22,8 +22,9 @@ Developed for the **Infosys Springboard Virtual Internship 7.0**.
 - **Interactive Dashboard, Search, Filters & Reports:**
   - Keyword search, emotion/polarity filtering, compound polarity trend charts, **CSV** and **PDF** report downloads, and fast batched `.txt` / `.csv` corpus analysis (up to 500 entries).
   - Universal light and dark theme across all pages (including auth and profile).
-- **Security, User Isolation & Privacy Controls:**
+- **Security, User Isolation & Admin Operations:**
   - `bcrypt` password hashing, stateless JWT authentication, strict per-user database isolation, and self-service **Clear All History** and **Delete Account** controls.
+  - **Role-Gated Admin Dashboard:** Visible only to administrator accounts (`role="admin"` via `ADMIN_EMAILS` or `ADMIN_SETUP_KEY` registration). Monitors registered/active users, 30-day daily usage, **unsatisfied/rejected recommendations**, user directory, linked audit trails with CSV export, live API latency metrics, and an in-UI throughput benchmark runner (`10`, `100`, `250`, `500` entries).
 
 ---
 
@@ -107,13 +108,13 @@ python -m streamlit run frontend/app.py --server.port 8501
 
 ---
 
-## Automated Tests (103 Passing)
+## Automated Tests (107 Passing)
 
-Run the full unit, integration, edge-case, and end-to-end test suite:
+Run the full unit, integration, edge-case, admin, and end-to-end test suite:
 ```powershell
 python -m pytest -v
 ```
-All **103 tests** pass (covering auth, profile/account deletion, NLP preprocessing, DistilBERT classification, uncertainty & crisis guardrails, history isolation/search/filters, recommendation personalization/retry/habits/trends, CLI, CSV/PDF exports, and full E2E audit trail).
+All **107 tests** pass (covering auth, admin RBAC & setup key, profile/account deletion, NLP preprocessing, DistilBERT classification, uncertainty & crisis guardrails, history isolation/search/filters, recommendation personalization/retry/habits/trends, rejected-recommendation monitoring, CLI, CSV/PDF exports, API metrics, and full E2E audit trail).
 
 ---
 
@@ -123,10 +124,11 @@ All **103 tests** pass (covering auth, profile/account deletion, NLP preprocessi
 |---|---|---|---|
 | `GET` | `/health` | No | Service, database, and emotion-model readiness |
 | `POST` | `/auth/register` | No | Register new user account |
+| `POST` | `/auth/register-admin` | Key | Register administrator account with `ADMIN_SETUP_KEY` |
 | `POST` | `/auth/login` | No | Authenticate and receive JWT token |
-| `GET` | `/auth/me` | Yes | Return authenticated user identity |
+| `GET` | `/auth/me` | Yes | Return authenticated user identity & role |
 | `GET` | `/profile/` | Yes | Retrieve profile metadata |
-| `PUT` | `/profile/` | Yes | Update display name |
+| `PUT` | `/profile/` | Yes | Update name, age, gender, occupation, wellness goal |
 | `DELETE` | `/profile/` | Yes | Delete account and cascade all stored data |
 | `POST` | `/sentiment/analyze` | Yes | Dual VADER + DistilBERT inference with guardrails & DB save |
 | `POST` | `/sentiment/analyze-file` | Yes | Batched `.txt` or `.csv` analysis (up to 500 rows) |
@@ -141,6 +143,12 @@ All **103 tests** pass (covering auth, profile/account deletion, NLP preprocessi
 | `GET` | `/recommendations/habits` | Yes | Retrieve all user-accepted mindful practices |
 | `GET` | `/recommendations/analytics` | Yes | Acceptance-rate metrics against `>= 80%` KPI |
 | `GET` | `/recommendations/trend-insights` | Yes | Link recent emotional trends to wellness suggestions |
+| `GET` | `/admin/overview` | Admin | Platform counts, 30-day trends & emotion insights |
+| `GET` | `/admin/rejected-recommendations` | Admin | Unsatisfied/rejected suggestions monitor & breakdown |
+| `GET` | `/admin/users` | Admin | Registered user directory & engagement metrics |
+| `GET` | `/admin/audit-trail` | Admin | Linked analysis-to-recommendation audit trail |
+| `GET` | `/admin/api-metrics` | Admin | Live API request counts, error rate & latency |
+| `POST` | `/admin/benchmark` | Admin | Run 10–500 entry throughput benchmark from UI |
 
 ---
 
@@ -162,7 +170,8 @@ infosys_springboard_emotional_tone_analyzer/
 │   │   ├── profile.py           # Profile read/update & account deletion
 │   │   ├── sentiment.py         # Single & batched dual inference endpoints
 │   │   ├── history.py           # Searchable/filterable history & bulk clear
-│   │   └── recommendation.py    # Personalized recommendations, retry, habits & trends
+│   │   ├── recommendation.py    # Personalized recommendations, retry, habits & trends
+│   │   └── admin.py             # Role-gated admin analytics, audit & benchmark routes
 │   └── services/
 │       ├── auth.py              # bcrypt hashing & JWT token utilities
 │       ├── nlp.py               # Batched spaCy preprocessor & VADER baseline
@@ -176,17 +185,18 @@ infosys_springboard_emotional_tone_analyzer/
 │   ├── export_utils.py          # CSV & PDF report generators
 │   ├── page_home.py             # Landing page
 │   ├── page_login.py            # Sign-in page
-│   ├── page_register.py         # Registration page
+│   ├── page_register.py         # User & admin-key registration page
 │   ├── page_dashboard.py        # Metrics, polarity trend, trend insights & habits
 │   ├── page_analysis.py         # Text/file analysis, presets, consent & recommendations
 │   ├── page_history.py          # Search, filters, CSV/PDF export & deletion
-│   └── page_profile.py          # Settings, data export/clear & account deletion
+│   ├── page_admin.py            # Admin operations, rejected recs, audit & benchmark UI
+│   └── page_profile.py          # Settings, demographics, data clear & account deletion
 ├── scripts/
 │   ├── prepare_datasets.py      # Dataset cleaning & mapping
 │   ├── train_emotion_model.py   # Transformer fine-tuning script
 │   ├── evaluate_models.py       # Classification metrics & comparison
 │   └── benchmark_throughput.py  # 500-entry throughput verification
-├── tests/                       # 103 automated pytest unit, integration & E2E tests
+├── tests/                       # 107 automated pytest unit, integration, admin & E2E tests
 ├── docs/                        # Architecture, data contracts, model & benchmark reports
 ├── pyproject.toml               # PEP 621 package & CLI entry point configuration
 ├── requirements.txt             # Pinned project dependencies

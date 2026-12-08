@@ -102,6 +102,13 @@ Every reflection processed by MoodMentor follows a deterministic pipeline linked
 - `DELETE /history/`: Clears all `AnalysisHistory` and `RecommendationFeedback` rows for the caller.
 - `DELETE /profile/`: Permanently deletes the caller's `User` account and cascades all linked records.
 
+### E. Administrator Monitoring Contracts (`role == "admin"`)
+- `POST /auth/register-admin`: Requires `name`, `email`, `password`, and server `ADMIN_SETUP_KEY`; returns `403` on invalid key.
+- `GET /admin/overview`: Returns registered/active users, total analyses, 30-day daily usage trends, emotion/polarity distributions, and crisis/low-confidence counts (`403` for non-admin users).
+- `GET /admin/rejected-recommendations`: Returns most-rejected suggestions, rejection rate by emotion trigger, and detailed rejected feedback log.
+- `GET /admin/users` & `GET /admin/audit-trail`: Returns user engagement directory and linked `user_id` → `analysis_id` → `recommendation_feedback` records.
+- `GET /admin/api-metrics` & `POST /admin/benchmark`: Returns live endpoint latency/error metrics and executes `10`–`500` entry throughput benchmarks.
+
 ---
 
 ## 3. Low-Complexity Deployment Guide

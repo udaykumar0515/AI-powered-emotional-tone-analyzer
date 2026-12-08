@@ -23,8 +23,9 @@ python -m pytest -v
 | `tests/test_sentiment_api.py` | Single & `.txt`/`.csv` upload routes, missing column / unsupported file errors | Passed |
 | `tests/test_recommendation.py` | Personalization catalog, secondary emotion blending, feedback, analytics KPI, habits | Passed |
 | `tests/test_e2e.py` | Full audit trail (auth -> analyze -> recommend -> retry -> feedback -> habits -> trends -> search/filters -> export -> clear/delete), digits/symbols-only `422` edge cases, uncertainty guardrail, CLI | Passed |
+| `tests/test_admin.py` | Admin RBAC (`403` for standard users), `ADMIN_SETUP_KEY` & `ADMIN_EMAILS`, platform overview, rejected-recommendations monitor, user directory, audit trail, API metrics & benchmark endpoint | Passed |
 
-**Total Automated Tests Passed:** **103 / 103** (`0` failed, `0` skipped, exit code `0`).
+**Total Automated Tests Passed:** **107 / 107** (`0` failed, `0` skipped, exit code `0`).
 
 ---
 
