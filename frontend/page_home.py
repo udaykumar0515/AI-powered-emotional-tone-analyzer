@@ -1,7 +1,9 @@
 """
-page_home.py – MoodMentor public welcome page with editorial hero, original capability
-& workflow cards, responsible-AI highlights, and a right-hand Auth Side Panel
-(User Login, Admin Login, Register).
+page_home.py – MoodMentor public welcome page.
+Top row pairs an expanded editorial Hero Banner on the left with the 3-tab
+Auth Side Panel (User Login, Admin Login, Register) on the right.
+Sections below (Platform Capabilities, How It Works, Privacy & Responsible AI)
+span the full page width with zero empty space when scrolling.
 """
 
 import re
@@ -161,33 +163,51 @@ def render() -> None:
     background: {hero_grad};
     border: 1px solid {card_border};
     border-radius: 18px;
-    padding: 2.1rem 2.2rem 1.8rem 2.2rem;
+    padding: 2.55rem 2.4rem 2.35rem 2.4rem;
     box-shadow: {shadow};
     overflow: hidden;
-    margin-bottom: 1.25rem;
+    min-height: 455px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }}
 .mm-hero-art::after {{
     content: "”";
     position: absolute;
-    right: 26px;
-    top: -12px;
+    right: 28px;
+    top: -10px;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 7.5rem;
+    font-size: 8.5rem;
     line-height: 1;
     color: {accent};
     opacity: 0.08;
     pointer-events: none;
 }}
+.mm-hero-pillars {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 1.4rem;
+}}
+.mm-hero-pillar {{
+    flex: 1 1 165px;
+    background: {quote_bg};
+    border: 1px solid {card_border};
+    border-radius: 10px;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.84rem;
+    color: {text_sec};
+}}
 .mm-editorial-quote {{
-    margin-top: 1.25rem;
+    margin-top: 1.35rem;
     background: {quote_bg};
     border: 1px solid {card_border};
     border-left: 3.5px solid #c06c84;
     border-radius: 0 10px 10px 0;
-    padding: 0.75rem 1rem;
+    padding: 0.85rem 1.05rem;
     font-family: Georgia, "Times New Roman", serif;
     font-style: italic;
-    font-size: 0.94rem;
+    font-size: 0.96rem;
     color: {heading};
 }}
 .mm-side-auth-hdr {{
@@ -204,7 +224,7 @@ def render() -> None:
     border: 1px solid {card_border};
     border-top: 3px solid #c06c84;
     border-radius: 12px;
-    padding: 1.05rem 1.15rem;
+    padding: 1.25rem 1.35rem;
     box-shadow: {shadow};
     height: 100%;
 }}
@@ -229,148 +249,50 @@ div[data-baseweb="input"] {{
         unsafe_allow_html=True,
     )
 
-    main_col, side_panel = st.columns([1.48, 0.88], gap="large", vertical_alignment="top")
+    # ── Top Split Row: Expanded Hero Banner + Side Auth Panel ─────────────────
+    hero_col, side_panel = st.columns([1.48, 0.88], gap="large", vertical_alignment="top")
 
-    # ── Left / Main Column: MoodMentor's Original Front Page ──────────────────
-    with main_col:
+    with hero_col:
         _render_html(
             f"""
 <div class="mm-hero-art">
-    <div style="display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 9999px; background: rgba(192, 108, 132, 0.14); color: #c06c84; font-size: 0.82rem; font-weight: 700; margin-bottom: 12px;">
-        💬 AI-Powered Emotional Tone &amp; Wellness Platform
+    <div>
+        <div style="display: inline-flex; align-items: center; gap: 8px; padding: 5px 15px; border-radius: 9999px; background: rgba(192, 108, 132, 0.14); color: #c06c84; font-size: 0.84rem; font-weight: 700; margin-bottom: 14px;">
+            💬 AI-Powered Emotional Tone &amp; Wellness Platform
+        </div>
+        <h1 style="font-size: 2.65rem; font-weight: 800; color: {heading}; line-height: 1.14; margin: 0 0 0.9rem 0; letter-spacing: -0.025em;">
+            Reflect with Nuance.<br>Build Mindful Habits.
+        </h1>
+        <p style="font-size: 1.05rem; color: {text_sec}; line-height: 1.65; margin: 0; max-width: 92%;">
+            MoodMentor helps teams and individuals understand emotional tone in written messages and reflection logs
+            using fine-grained transformer classification, VADER baseline polarity, responsible AI guardrails, and
+            actionable micro-practices tailored to how your day actually felt.
+        </p>
     </div>
-    <h1 style="font-size: 2.45rem; font-weight: 800; color: {heading}; line-height: 1.16; margin: 0 0 0.8rem 0; letter-spacing: -0.025em;">
-        Reflect with Nuance. Build Mindful Habits.
-    </h1>
-    <p style="font-size: 1.02rem; color: {text_sec}; line-height: 1.62; margin: 0;">
-        MoodMentor helps teams and individuals understand emotional tone in written messages and reflection logs
-        using fine-grained transformer classification, responsible AI guardrails, and actionable micro-practices.
-    </p>
-    <div class="mm-editorial-quote">
-        "Between stimulus and response there is a space—clear language helps you find it before stress picks the reply."
+
+    <div>
+        <div class="mm-hero-pillars">
+            <div class="mm-hero-pillar">
+                <strong style="color: {heading}; display: block; margin-bottom: 2px;">🎭 6-Class Nuance</strong>
+                Joy, Calm, Sadness, Anger, Fear &amp; Surprise with calibrated confidence scores.
+            </div>
+            <div class="mm-hero-pillar">
+                <strong style="color: {heading}; display: block; margin-bottom: 2px;">🌱 Habit Loop</strong>
+                Low-friction 2–5 minute practices matched to emotional patterns over time.
+            </div>
+            <div class="mm-hero-pillar">
+                <strong style="color: {heading}; display: block; margin-bottom: 2px;">🔒 Isolated &amp; Safe</strong>
+                Private member logs stay encrypted while Admin telemetry keeps identity masked.
+            </div>
+        </div>
+        <div class="mm-editorial-quote">
+            "Between stimulus and response there is a space—clear language helps you find it before stress picks the reply."
+        </div>
     </div>
 </div>
 """
         )
 
-        # Platform Capabilities (Original 2x2 MoodMentor Feature Cards)
-        st.markdown("### 🎭 Platform Capabilities & Deep NLP")
-        st.caption("Advanced multi-class neural emotion classification paired with evidence-based guidance.")
-
-        f1, f2 = st.columns(2)
-        with f1:
-            _render_html(
-                """
-<div class="feature-box">
-    <div class="feature-icon">🎭</div>
-    <div class="feature-title">Fine-Grained 6-Class Emotion Recognition</div>
-    <div class="feature-desc">
-        Identifies nuanced emotional states—Joy, Calm, Sadness, Anger, Fear, and Surprise—with
-        calibrated probabilities rather than flattening your thoughts into simple +/- labels.
-    </div>
-</div>
-<div class="feature-box">
-    <div class="feature-icon">📊</div>
-    <div class="feature-title">VADER Baseline Polarity Comparison</div>
-    <div class="feature-desc">
-        Compare deep DistilBERT contextual predictions against VADER sentiment polarity side-by-side
-        to spot sarcasm, mixed feelings, and subtle tonal shifts.
-    </div>
-</div>
-"""
-            )
-        with f2:
-            _render_html(
-                """
-<div class="feature-box">
-    <div class="feature-icon">💡</div>
-    <div class="feature-title">Curated Wellness Micro-Actions</div>
-    <div class="feature-desc">
-        Receive tailored 2-to-5 minute practices across mindfulness, box-breathing, cognitive reframing,
-        and movement resets mapped to your detected state.
-    </div>
-</div>
-<div class="feature-box">
-    <div class="feature-icon">📁</div>
-    <div class="feature-title">Batch CSV Processing &amp; PDF Reports</div>
-    <div class="feature-desc">
-        Analyze single reflections or upload up to 500 batch entries at once, filter history by timeframe,
-        and export polished PDF summaries anytime.
-    </div>
-</div>
-"""
-            )
-
-        # How It Works (3-Step Flow)
-        st.markdown("### ⚙️ How MoodMentor Works")
-        w1, w2, w3 = st.columns(3)
-        with w1:
-            _render_html(
-                """
-<div class="mm-step-card">
-    <div style="font-size: 0.76rem; font-weight: 700; color: #c06c84; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Step 1</div>
-    <div class="feature-title">Express &amp; Reflect</div>
-    <div class="feature-desc">
-        Log reflection notes, email drafts, or CSV uploads privately inside your authenticated session.
-    </div>
-</div>
-"""
-            )
-        with w2:
-            _render_html(
-                """
-<div class="mm-step-card">
-    <div style="font-size: 0.76rem; font-weight: 700; color: #c06c84; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Step 2</div>
-    <div class="feature-title">Dual Neural Inference</div>
-    <div class="feature-desc">
-        DistilBERT scores 6 canonical emotions in parallel with VADER polarity and safety guardrails.
-    </div>
-</div>
-"""
-            )
-        with w3:
-            _render_html(
-                """
-<div class="mm-step-card">
-    <div style="font-size: 0.76rem; font-weight: 700; color: #c06c84; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Step 3</div>
-    <div class="feature-title">Build Mindful Habits</div>
-    <div class="feature-desc">
-        Save micro-actions that work for you and track polarity trends across 7-day, 30-day, and all-time views.
-    </div>
-</div>
-"""
-            )
-
-        st.markdown("<div style='height: 0.9rem;'></div>", unsafe_allow_html=True)
-
-        # Compact Privacy & Responsible AI Bar
-        p1, p2 = st.columns(2)
-        with p1:
-            _render_html(
-                """
-<div class="feature-box">
-    <div class="feature-title">🔒 Private Journals &amp; Redacted Governance</div>
-    <div class="feature-desc">
-        Reflections stay strictly isolated per user ID. The detached Admin Portal masks user identities and
-        journal text while monitoring platform quality.
-    </div>
-</div>
-"""
-            )
-        with p2:
-            _render_html(
-                """
-<div class="feature-box">
-    <div class="feature-title">🆘 Responsible Guardrails &amp; Non-Diagnostic Scope</div>
-    <div class="feature-desc">
-        Crisis keyword triggers surface helpline guidance immediately. Built for workplace self-reflection—never
-        clinical diagnosis or data monetization.
-    </div>
-</div>
-"""
-            )
-
-    # ── Right Side Panel: User Login / Admin Login / Register ─────────────────
     with side_panel:
         _render_html(
             f"""
@@ -490,10 +412,157 @@ div[data-baseweb="input"] {{
                     admin_key=r_admin_key,
                 )
 
-    st.markdown("<hr style='margin: 2rem 0 1rem 0;'>", unsafe_allow_html=True)
+    st.markdown("<hr style='margin: 1.75rem 0 1.4rem 0;'>", unsafe_allow_html=True)
+
+    # ── Full-Width Section 1: Platform Capabilities & Deep NLP ────────────────
+    st.markdown("<h3 style='margin-bottom: 0.35rem;'>🎭 Platform Capabilities &amp; Deep NLP</h3>", unsafe_allow_html=True)
+    st.caption("Advanced multi-class neural emotion classification paired with evidence-based guidance.")
+
+    f1, f2 = st.columns(2, gap="medium")
+    with f1:
+        _render_html(
+            """
+<div class="feature-box">
+    <div class="feature-icon">🎭</div>
+    <div class="feature-title">Fine-Grained 6-Class Emotion Recognition</div>
+    <div class="feature-desc">
+        Identifies nuanced emotional states—including Joy, Calm, Sadness, Anger, Fear, and Surprise—with
+        continuous confidence scores [0.0 - 1.0], rather than flattening your text into an oversimplified positive or negative label.
+    </div>
+</div>
+<div class="feature-box">
+    <div class="feature-icon">📊</div>
+    <div class="feature-title">VADER Baseline Polarity Comparison</div>
+    <div class="feature-desc">
+        Compare deep transformer contextual predictions against rule-based VADER sentiment polarity side-by-side
+        to uncover linguistic subtleties, sarcasm, and sentence sentiment dynamics.
+    </div>
+</div>
+"""
+        )
+    with f2:
+        _render_html(
+            """
+<div class="feature-box">
+    <div class="feature-icon">💡</div>
+    <div class="feature-title">Curated Wellness Micro-Actions</div>
+    <div class="feature-desc">
+        Receive tailored, low-friction micro-interventions across mindfulness, box-breathing, cognitive reframing,
+        and movement resets mapped specifically to your detected emotional state.
+    </div>
+</div>
+<div class="feature-box">
+    <div class="feature-icon">📁</div>
+    <div class="feature-title">Single Entry, Batch CSV &amp; PDF Reports</div>
+    <div class="feature-desc">
+        Analyze individual reflection notes or upload batch text/CSV datasets up to 500 rows.
+        Track personal emotional trends across 7-day, 30-day, and all-time windows and export PDF reports anytime.
+    </div>
+</div>
+"""
+        )
+
+    st.markdown("<div style='height: 1.25rem;'></div>", unsafe_allow_html=True)
+
+    # ── Full-Width Section 2: How MoodMentor Works ────────────────────────────
+    st.markdown("<h3 style='margin-bottom: 0.35rem;'>⚙️ How MoodMentor Works</h3>", unsafe_allow_html=True)
+    st.caption("A private, 3-step loop from emotional expression to actionable habits.")
+
+    w1, w2, w3 = st.columns(3, gap="medium")
+    with w1:
+        _render_html(
+            """
+<div class="mm-step-card">
+    <div style="font-size: 0.78rem; font-weight: 700; color: #c06c84; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Step 1</div>
+    <div class="feature-title">1. Express &amp; Reflect</div>
+    <div class="feature-desc">
+        Enter free-form reflection notes, email drafts, team communications, or upload plain text and CSV files.
+        Your content is processed with strict privacy inside your authenticated session.
+    </div>
+</div>
+"""
+        )
+    with w2:
+        _render_html(
+            """
+<div class="mm-step-card">
+    <div style="font-size: 0.78rem; font-weight: 700; color: #c06c84; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Step 2</div>
+    <div class="feature-title">2. Dual Neural Inference</div>
+    <div class="feature-desc">
+        DistilBERT fine-tuned on GoEmotions maps tone into 6 canonical emotion confidences.
+        In parallel, VADER evaluates baseline polarity while ethical crisis guardrails protect user safety.
+    </div>
+</div>
+"""
+        )
+    with w3:
+        _render_html(
+            """
+<div class="mm-step-card">
+    <div style="font-size: 0.78rem; font-weight: 700; color: #c06c84; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Step 3</div>
+    <div class="feature-title">3. Actionable Micro-Habits</div>
+    <div class="feature-desc">
+        Explore 2-to-5 minute curated wellness suggestions. Accept suggestions you plan to try or pass on others.
+        Your dashboard visualizes reflection history and habit alignment over time.
+    </div>
+</div>
+"""
+        )
+
+    st.markdown("<div style='height: 1.25rem;'></div>", unsafe_allow_html=True)
+
+    # ── Full-Width Section 3: Privacy, Ethics & Responsible AI ────────────────
+    st.markdown("<h3 style='margin-bottom: 0.35rem;'>🛡️ Privacy, Ethics &amp; Responsible AI</h3>", unsafe_allow_html=True)
+    st.caption("Enterprise-grade security standards and ethical boundaries built into every interaction.")
+
+    p1, p2 = st.columns(2, gap="medium")
+    with p1:
+        _render_html(
+            """
+<div class="feature-box">
+    <div class="feature-icon">🔒</div>
+    <div class="feature-title">Private &amp; Isolated User Records</div>
+    <div class="feature-desc">
+        Your journal entries, reflections, and feedback belong solely to you. Records are isolated by user ID,
+        passwords are encrypted with bcrypt, and the detached Admin Portal automatically redacts PII and journal text.
+    </div>
+</div>
+<div class="feature-box">
+    <div class="feature-icon">⚠️</div>
+    <div class="feature-title">Non-Diagnostic Self-Reflection Boundary</div>
+    <div class="feature-desc">
+        MoodMentor is designed purely as an AI self-reflection companion for workplace and personal well-being.
+        It does not provide psychiatric diagnoses, medical treatments, or clinical evaluations.
+    </div>
+</div>
+"""
+        )
+    with p2:
+        _render_html(
+            """
+<div class="feature-box">
+    <div class="feature-icon">🆘</div>
+    <div class="feature-title">Automated Crisis Escalation Guardrails</div>
+    <div class="feature-desc">
+        If a reflection expresses critical distress or self-harm keywords, our safety layer immediately
+        surfaces supportive crisis helpline contacts (including 988 Suicide &amp; Crisis Lifeline) with guidance to reach human care.
+    </div>
+</div>
+<div class="feature-box">
+    <div class="feature-icon">🚫</div>
+    <div class="feature-title">Zero Data Monetization</div>
+    <div class="feature-desc">
+        We never sell, monetize, or train third-party advertising models on your personal reflection notes or inputs.
+        You retain full control to export or clear your analysis records anytime.
+    </div>
+</div>
+"""
+        )
+
+    st.markdown("<hr style='margin: 2rem 0 1.1rem 0;'>", unsafe_allow_html=True)
     _render_html(
         """
-<div style="text-align: center; color: #8c8fa1; font-size: 0.84rem; padding-bottom: 1.5rem;">
+<div style="text-align: center; color: #8c8fa1; font-size: 0.85rem; padding-bottom: 1.75rem;">
     <strong>MoodMentor: AI-Based Employee Wellness Management Platform</strong><br>
     Infosys Springboard Virtual Internship 7.0
 </div>
