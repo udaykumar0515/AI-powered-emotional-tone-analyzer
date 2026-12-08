@@ -6,7 +6,12 @@ import csv
 import io
 import streamlit as st
 from frontend import api_client
-from frontend.export_utils import build_history_csv, build_summary_pdf, format_emotion_display
+from frontend.export_utils import (
+    build_history_csv,
+    build_summary_pdf,
+    build_themed_table_html,
+    format_emotion_display,
+)
 from frontend.theme import get_current_theme
 
 _SAMPLE_PROMPTS = {
@@ -350,7 +355,8 @@ def _render_results(data: dict) -> None:
             }
             for i, r in enumerate(results)
         ]
-        st.dataframe(table_rows, use_container_width=True, hide_index=True)
+        t = get_current_theme()
+        _render_html(build_themed_table_html(table_rows, t))
 
         selected_idx = st.selectbox(
             "Inspect detailed breakdown & wellness actions for entry:",

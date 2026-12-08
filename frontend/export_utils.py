@@ -3,6 +3,7 @@ export_utils.py – CSV and PDF export builders for MoodMentor reports.
 """
 
 import csv
+import html
 import io
 from datetime import datetime, timezone
 from reportlab.lib import colors
@@ -150,3 +151,52 @@ def build_summary_pdf(
 
     doc.build(story)
     return buf.getvalue()
+
+
+def build_themed_table_html(
+    rows: list[dict],
+    t: dict,
+    max_height_px: int = 380,
+) -> str:
+    """Render structured rows as a light/dark theme-aware HTML table matching MoodMentor cards."""
+    if not rows:
+        return ""
+
+    is_dark = bool(t.get("is_dark", False))
+    surface = "#1c1827" if is_dark else "#ffffff"
+    header_bg = "#221d30" if is_dark else "#f6f3f9"
+    alt_row = "#181422" if is_dark else "#faf8f5"
+    border = "#362e45" if is_dark else "#eae5ef"
+    header_txt = t.get("heading_color", "#4a2545")
+    cell_txt = t.get("text_primary", "#2b2d42")
+
+    cols = list(rows[0].keys())
+    th_cells = "".join(
+        f'<th style="text-align:left; padding:10px 12px; font-size:0.78rem; font-weight:700; '
+        f'text-transform:uppercase; letter-spacing:0.04em; color:{header_txt}; '
+        f'background:{header_bg}; border-bottom:1.5px solid {border}; white-space:nowrap;">'
+        f'{html.escape(str(c))}</th>'
+        for c in cols
+    )
+
+    body_rows = []
+    for r_idx, row in enumerate(rows):
+        row_bg = alt_row if r_idx % 2 == 1 else surface
+        tds = "".join(
+            f'<td style="padding:9px 12px; font-size:0.86rem; color:{cell_txt}; '
+            f'border-bottom:1px solid {border}; vertical-align:top; white-space:nowrap; '
+            f'max-width:340px; overflow:hidden; text-overflow:ellipsis;" '
+            f'title="{html.escape(str(row.get(c, "")))}">'
+            f'{html.escape(str(row.get(c, "")))}</td>'
+            for c in cols
+        )
+        body_rows.append(f'<tr style="background:{row_bg};">{tds}</tr>')
+
+    return (
+        f'<div style="background:{surface}; border:1px solid {border}; border-radius:12px; '
+        f'overflow-x:auto; max-height:{max_height_px}px; overflow-y:auto; margin:0.4rem 0 0.85rem 0;">'
+        f'<table style="width:100%; border-collapse:collapse; font-family:inherit;">'
+        f'<thead style="position:sticky; top:0; z-index:2;"><tr>{th_cells}</tr></thead>'
+        f'<tbody>{"".join(body_rows)}</tbody>'
+        f'</table></div>'
+    )

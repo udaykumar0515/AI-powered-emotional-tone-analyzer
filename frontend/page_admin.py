@@ -7,7 +7,7 @@ import csv
 import io
 import streamlit as st
 from frontend import api_client
-from frontend.export_utils import format_emotion_display
+from frontend.export_utils import build_themed_table_html, format_emotion_display
 from frontend.theme import get_current_theme
 
 
@@ -284,7 +284,7 @@ def render() -> None:
                         }
                         for s in by_sug
                     ]
-                    st.dataframe(sug_rows, use_container_width=True, hide_index=True)
+                    _render_html(build_themed_table_html(sug_rows, t))
                 else:
                     st.info("No rejected recommendations recorded yet.")
             with scol2:
@@ -300,7 +300,9 @@ def render() -> None:
                         }
                         for e in by_emo
                     ]
-                    st.dataframe(emo_rows, use_container_width=True, hide_index=True)
+                    _render_html(build_themed_table_html(emo_rows, t))
+                else:
+                    st.info("No decision data recorded yet.")
 
             st.markdown("#### Recent Rejected Recommendation Log")
             recent_rej = rdata.get("recent_rejected", [])
@@ -317,7 +319,7 @@ def render() -> None:
                     }
                     for r in recent_rej
                 ]
-                st.dataframe(log_rows, use_container_width=True, hide_index=True)
+                _render_html(build_themed_table_html(log_rows, t))
         else:
             st.error("Failed to fetch rejected recommendations.")
 
@@ -342,7 +344,7 @@ def render() -> None:
                 }
                 for u in users_list
             ]
-            st.dataframe(user_rows, use_container_width=True, hide_index=True)
+            _render_html(build_themed_table_html(user_rows, t))
         else:
             st.error("Could not load user directory.")
 
@@ -390,7 +392,7 @@ def render() -> None:
                     }
                     for r in audit_items
                 ]
-                st.dataframe(audit_rows, use_container_width=True, hide_index=True)
+                _render_html(build_themed_table_html(audit_rows, t))
             else:
                 st.info("No audit trail entries match the active filters.")
 
@@ -401,14 +403,30 @@ def render() -> None:
         if m_resp.get("status_code") == 200:
             mdata = m_resp["data"]
             mc1, mc2, mc3, mc4 = st.columns(4)
-            mc1.metric("Uptime", f"{mdata.get('uptime_seconds', 0):.0f}s")
-            mc2.metric("Total API Requests", mdata.get("total_requests", 0))
-            mc3.metric("Error Responses (4xx/5xx)", mdata.get("error_requests", 0))
-            mc4.metric("Error Rate", f"{mdata.get('error_rate_pct', 0.0):.2f}%")
+            with mc1:
+                _render_html(f'<div class="stat-card"><div class="stat-title">Uptime</div><div class="stat-value">{mdata.get("uptime_seconds", 0):.0f}s</div></div>')
+            with mc2:
+                _render_html(f'<div class="stat-card"><div class="stat-title">Total API Requests</div><div class="stat-value">{mdata.get("total_requests", 0)}</div></div>')
+            with mc3:
+                _render_html(f'<div class="stat-card"><div class="stat-title">Error Responses (4xx/5xx)</div><div class="stat-value">{mdata.get("error_requests", 0)}</div></div>')
+            with mc4:
+                _render_html(f'<div class="stat-card"><div class="stat-title">Error Rate</div><div class="stat-value">{mdata.get("error_rate_pct", 0.0):.2f}%</div></div>')
 
+            st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
             eps = mdata.get("endpoints", [])
             if eps:
-                st.dataframe(eps, use_container_width=True, hide_index=True)
+                ep_rows = [
+                    {
+                        "Endpoint": e["endpoint"],
+                        "Requests": e["count"],
+                        "Errors": e["errors"],
+                        "Avg Latency (ms)": f"{e['avg_ms']:.2f}",
+                        "Max Latency (ms)": f"{e['max_ms']:.2f}",
+                        "Last Status": e["last_status"],
+                    }
+                    for e in eps
+                ]
+                _render_html(build_themed_table_html(ep_rows, t))
         else:
             st.error("Unable to fetch API performance metrics.")
 
@@ -439,8 +457,25 @@ def render() -> None:
         last_b = st.session_state.get("adm_last_bench")
         if last_b:
             rc1, rc2, rc3, rc4 = st.columns(4)
-            rc1.metric("Entries Processed", last_b.get("num_entries", 0))
-            rc2.metric("Total Time", f"{last_b.get('total_processing_seconds', 0)}s")
-            rc3.metric("Throughput", f"{last_b.get('entries_per_second', 0)} / sec")
-            rc4.metric("Target (<120s)", "PASS" if last_b.get("target_met") else "FAIL")
-            st.json(last_b.get("pipeline_breakdown_seconds", {}))
+            with rc1:
+                _render_html(f'<div class="stat-card"><div class="stat-title">Entries Processed</div><div class="stat-value">{last_b.get("num_entries", 0)}</div></div>')
+            with rc2:
+                _render_html(f'<div class="stat-card"><div class="stat-title">Total Time</div><div class="stat-value">{last_b.get("total_processing_seconds", 0)}s</div></div>')
+            with rc3:
+                _render_html(f'<div class="stat-card"><div class="stat-title">Throughput</div><div class="stat-value">{last_b.get("entries_per_second", 0)}/s</div></div>')
+            with rc4:
+                passed = last_b.get("target_met")
+                col_p = "#2d6a4f" if passed else t["neg_text"]
+                _render_html(f'<div class="stat-card"><div class="stat-title">Target (&lt;120s)</div><div class="stat-value" style="color:{col_p};">{"PASS" if passed else "FAIL"}</div></div>')
+
+            bd = last_b.get("pipeline_breakdown_seconds", {})
+            if bd:
+                st.markdown("<div style='height: 0.6rem;'></div>", unsafe_allow_html=True)
+                bd_rows = [
+                    {
+                        "Pipeline Stage": k.replace("_", " ").title(),
+                        "Duration (seconds)": f"{v:.3f}s",
+                    }
+                    for k, v in bd.items()
+                ]
+                _render_html(build_themed_table_html(bd_rows, t, max_height_px=220))

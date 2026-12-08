@@ -432,6 +432,35 @@ ul[data-baseweb="menu"] li[role="option"][aria-selected="true"] {{
     -webkit-text-fill-color: {text_primary} !important;
 }}
 
+/* Metrics & Checkboxes */
+[data-testid="stMetric"] {{
+    background: {bg_surface} !important;
+    border: 1px solid {border_color} !important;
+    border-radius: 10px !important;
+    padding: 0.9rem 1.1rem !important;
+    box-shadow: {card_shadow} !important;
+}}
+
+[data-testid="stMetricLabel"],
+[data-testid="stMetricLabel"] * {{
+    color: {text_muted} !important;
+    -webkit-text-fill-color: {text_muted} !important;
+    font-weight: 600 !important;
+}}
+
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] * {{
+    color: {brand_heading} !important;
+    -webkit-text-fill-color: {brand_heading} !important;
+    font-weight: 700 !important;
+}}
+
+[data-testid="stCheckbox"] label,
+[data-testid="stCheckbox"] label * {{
+    color: {text_primary} !important;
+    -webkit-text-fill-color: {text_primary} !important;
+}}
+
 /* ── File Uploader Dropzone ───────────────────────────────────────────────── */
 div[data-testid="stFileUploader"] {{
     background-color: transparent !important;
@@ -881,7 +910,8 @@ div.st-key-hero_btn_login button:hover * {{
 
 /* Analysis & Recommendation Action Buttons */
 div.st-key-btn_run_text_analysis button,
-div.st-key-btn_run_file_analysis button {{
+div.st-key-btn_run_file_analysis button,
+div.st-key-adm_run_bench_btn button {{
     background: {brand_primary} !important;
     border: 1.5px solid {brand_primary} !important;
     color: #ffffff !important;
@@ -891,13 +921,15 @@ div.st-key-btn_run_file_analysis button {{
 }}
 
 div.st-key-btn_run_text_analysis button *,
-div.st-key-btn_run_file_analysis button * {{
+div.st-key-btn_run_file_analysis button *,
+div.st-key-adm_run_bench_btn button * {{
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
 }}
 
 div.st-key-btn_run_text_analysis button:hover,
-div.st-key-btn_run_file_analysis button:hover {{
+div.st-key-btn_run_file_analysis button:hover,
+div.st-key-adm_run_bench_btn button:hover {{
     background: {brand_primary_hover} !important;
     border-color: {brand_primary_hover} !important;
 }}
