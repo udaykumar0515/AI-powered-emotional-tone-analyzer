@@ -97,6 +97,7 @@ def init_db():
         if "users" in inspector.get_table_names():
             existing_cols = {c["name"] for c in inspector.get_columns("users")}
             migrations = [
+                ("role", "VARCHAR(20) NOT NULL DEFAULT 'user'"),
                 ("age", "INTEGER NULL"),
                 ("gender", "VARCHAR(40) NULL"),
                 ("occupation", "VARCHAR(120) NULL"),
@@ -106,6 +107,15 @@ def init_db():
                 for col_name, col_def in migrations:
                     if col_name not in existing_cols:
                         conn.execute(text(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}"))
+
+                # Promote configured ADMIN_EMAILS accounts to role='admin'
+                admin_emails_raw = os.getenv("ADMIN_EMAILS", "")
+                admin_emails = [e.strip().lower() for e in admin_emails_raw.split(",") if e.strip()]
+                for adm_email in admin_emails:
+                    conn.execute(
+                        text("UPDATE users SET role = 'admin' WHERE LOWER(email) = :em"),
+                        {"em": adm_email},
+                    )
     except Exception:
         pass
 

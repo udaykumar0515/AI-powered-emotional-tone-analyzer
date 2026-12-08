@@ -33,6 +33,7 @@ class User(Base):
     name: str = Column(String(120), nullable=False)
     email: str = Column(String(255), unique=True, nullable=False, index=True)
     password_hash: str = Column(String(255), nullable=False)
+    role: str = Column(String(20), nullable=False, default="user", index=True)
     age: int | None = Column(Integer, nullable=True)
     gender: str | None = Column(String(40), nullable=True)
     occupation: str | None = Column(String(120), nullable=True)

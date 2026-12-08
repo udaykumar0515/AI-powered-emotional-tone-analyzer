@@ -23,6 +23,10 @@ class RegisterRequest(BaseModel):
         return v.strip()
 
 
+class AdminRegisterRequest(RegisterRequest):
+    admin_setup_key: str = Field(..., min_length=1)
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=1)
@@ -39,6 +43,7 @@ class UserOut(BaseModel):
     id: int
     name: str
     email: str
+    role: str = "user"
     age: int | None = None
     gender: str | None = None
     occupation: str | None = None
