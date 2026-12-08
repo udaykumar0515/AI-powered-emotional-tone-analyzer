@@ -34,49 +34,69 @@ def _require_admin() -> bool:
     return True
 
 
-def _render_daily_trends_svg(days: list[dict], t: dict) -> None:
-    """Render 30-day daily analyses SVG bar chart without Altair dependency."""
+def _render_daily_trends_card(days: list[dict], ov: dict, t: dict) -> None:
+    """Render a clear, labeled 30-day daily activity breakdown matching MoodMentor bars."""
     if not days:
         st.info("No activity recorded in the last 30 days.")
         return
 
-    w, h, pad_x, pad_y = 560, 145, 18, 18
-    inner_w = w - 2 * pad_x
-    inner_h = h - 2 * pad_y
-    n = len(days)
-    max_val = max((d.get("analyses", 0) for d in days), default=1) or 1
-    slot_w = inner_w / max(1, n)
-    bar_w = max(8.0, min(28.0, slot_w * 0.6))
-    bar_col = t["accent"] if not t["is_dark"] else "#c06c84"
-    grid_col = t["box_border"]
+    is_dark = bool(t.get("is_dark", False))
+    surface = "#1c1827" if is_dark else "#ffffff"
+    border = "#362e45" if is_dark else "#eae5ef"
+    track_bg = "#221d30" if is_dark else "#f6f3f9"
+    fill_col = "#c06c84" if is_dark else "#4a2545"
+    acc_col = "#86efac" if is_dark else "#2d6a4f"
+    rej_col = "#fca5a5" if is_dark else "#b91c1c"
 
-    bars_svg = []
-    for idx, d in enumerate(days):
+    ordered = list(reversed(days))  # most recent dates at top
+    max_val = max((int(d.get("analyses", 0)) for d in ordered), default=1) or 1
+    peak_day = max(ordered, key=lambda d: int(d.get("analyses", 0)))
+
+    rows_html = []
+    for d in ordered[:10]:
         cnt = int(d.get("analyses", 0))
-        bar_h = (cnt / max_val) * inner_h
-        x = pad_x + idx * slot_w + (slot_w - bar_w) / 2.0
-        y = pad_y + (inner_h - bar_h)
-        bars_svg.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w:.1f}" height="{max(2.0, bar_h):.1f}" '
-            f'rx="3" fill="{bar_col}">'
-            f'<title>{d["date"]}: {cnt} analyses | {d.get("accepted", 0)} accepted | {d.get("rejected", 0)} rejected</title></rect>'
+        acc = int(d.get("accepted", 0))
+        rej = int(d.get("rejected", 0))
+        pct = int((cnt / max_val) * 100) if cnt > 0 else 0
+        bar_pct = max(4, pct) if cnt > 0 else 0
+
+        fb_parts = []
+        if acc:
+            fb_parts.append(f'<span style="color:{acc_col}; font-weight:600;">+{acc} accepted</span>')
+        if rej:
+            fb_parts.append(f'<span style="color:{rej_col}; font-weight:600;">-{rej} rejected</span>')
+        fb_str = f" &nbsp;•&nbsp; {' • '.join(fb_parts)}" if fb_parts else ""
+
+        rows_html.append(
+            f'<div style="margin-bottom:11px;">'
+            f'<div style="display:flex; justify-content:space-between; align-items:center; font-size:0.86rem; margin-bottom:4px;">'
+            f'<span style="font-weight:700; color:{t["text_primary"]};">{d["date"]}</span>'
+            f'<span style="color:{t["text_secondary"]};"><strong>{cnt}</strong> {"analysis" if cnt == 1 else "analyses"}{fb_str}</span>'
+            f'</div>'
+            f'<div style="background:{track_bg}; border:1px solid {border}; border-radius:6px; height:9px; width:100%; overflow:hidden;">'
+            f'<div style="background:{fill_col}; width:{bar_pct}%; height:100%; border-radius:6px;"></div>'
+            f'</div></div>'
         )
 
-    svg = f"""
-<div style="background-color: {t['box_bg']}; border: 1px solid {t['box_border']}; border-radius: 10px; padding: 12px 14px;">
-    <svg viewBox="0 0 {w} {h}" style="width: 100%; height: 155px; display: block;">
-        <line x1="{pad_x}" y1="{pad_y}" x2="{w - pad_x}" y2="{pad_y}" stroke="{grid_col}" stroke-dasharray="3,3" stroke-width="1" />
-        <line x1="{pad_x}" y1="{h - pad_y}" x2="{w - pad_x}" y2="{h - pad_y}" stroke="{grid_col}" stroke-width="1.2" />
-        {"".join(bars_svg)}
-    </svg>
-    <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: {t['text_muted']}; margin-top: 4px;">
-        <span>Start: {days[0]['date']}</span>
-        <span>Peak: {max_val} analyses/day</span>
-        <span>Latest: {days[-1]['date']}</span>
-    </div>
-</div>
-"""
-    _render_html(svg)
+    sent_dist = ov.get("sentiment_distribution", {})
+    card_html = (
+        f'<div style="background:{surface}; border:1px solid {border}; border-radius:12px; padding:1rem 1.2rem;">'
+        f'<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; '
+        f'font-size:0.80rem; color:{t["text_muted"]}; padding-bottom:10px; margin-bottom:12px; border-bottom:1px solid {border};">'
+        f'<span>Active Days (30d): <strong style="color:{t["heading_color"]};">{len(days)}</strong></span>'
+        f'<span>Peak Day: <strong style="color:{t["heading_color"]};">{peak_day["date"]} ({peak_day.get("analyses", 0)})</strong></span>'
+        f'<span>30d Total: <strong style="color:{t["heading_color"]};">{ov.get("analyses_30d", 0)}</strong></span>'
+        f'</div>'
+        f'{"".join(rows_html)}'
+        f'<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; '
+        f'font-size:0.78rem; color:{t["text_muted"]}; padding-top:8px; margin-top:4px; border-top:1px solid {border};">'
+        f'<span>Positive: <strong>{sent_dist.get("Positive", 0)}</strong></span>'
+        f'<span>Negative: <strong>{sent_dist.get("Negative", 0)}</strong></span>'
+        f'<span>Neutral: <strong>{sent_dist.get("Neutral", 0)}</strong></span>'
+        f'<span>Pending Feedback: <strong>{ov.get("pending_count", 0)}</strong></span>'
+        f'</div></div>'
+    )
+    _render_html(card_html)
 
 
 def _audit_to_csv(items: list[dict]) -> bytes:
@@ -221,15 +241,8 @@ def render() -> None:
                 )
 
         with col_trend:
-            st.markdown("### 30-Day Daily Usage Trend")
-            _render_daily_trends_svg(ov.get("daily_trends_30d", []), t)
-            sent_dist = ov.get("sentiment_distribution", {})
-            st.caption(
-                f"Polarity Breakdown — Positive: {sent_dist.get('Positive', 0)} | "
-                f"Negative: {sent_dist.get('Negative', 0)} | "
-                f"Neutral: {sent_dist.get('Neutral', 0)} | "
-                f"Pending Feedback: {ov.get('pending_count', 0)}"
-            )
+            st.markdown("### 30-Day Daily Usage Breakdown")
+            _render_daily_trends_card(ov.get("daily_trends_30d", []), ov, t)
 
     # ── Tab 2: Unsatisfied / Rejected Recommendations ──────────────────────────
     with tab_rejected:
