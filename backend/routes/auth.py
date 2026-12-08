@@ -1,11 +1,14 @@
 """
-routes/auth.py – Registration and login endpoints.
+routes/auth.py – Registration, login, and role-based access endpoints.
 
-POST /auth/register   – create a new user account
-POST /auth/login      – verify credentials, return JWT
-GET  /auth/me         – return the authenticated user's identity
+POST /auth/register        – create a new standard user account
+POST /auth/register-admin  – create an admin account using ADMIN_SETUP_KEY
+POST /auth/login           – verify credentials, return JWT
+GET  /auth/me              – return the authenticated user's identity
 """
 
+import hmac
+import os
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
@@ -15,6 +18,7 @@ from backend.database import get_db
 from backend.models.db_models import User
 from backend.models.schemas import (
     RegisterRequest,
+    AdminRegisterRequest,
     LoginRequest,
     TokenResponse,
     UserOut,
@@ -25,6 +29,12 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 _bearer = HTTPBearer()
 
 
+def _is_admin_email(email: str) -> bool:
+    raw = os.getenv("ADMIN_EMAILS", "")
+    admins = {e.strip().lower() for e in raw.split(",") if e.strip()}
+    return (email or "").strip().lower() in admins
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(_bearer),
     db: Session = Depends(get_db),
@@ -32,8 +42,6 @@ def get_current_user(
     """
     Dependency that resolves the JWT bearer token to a User ORM object.
     Raises 401 for missing, invalid, expired, or unrecognised tokens.
-    The user ID is never trusted from the client – identity is always
-    verified against the database using the token's sub (email).
     """
     token = credentials.credentials
     email = decode_token(token)
@@ -48,7 +56,21 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found.",
         )
+    if _is_admin_email(user.email) and user.role != "admin":
+        user.role = "admin"
+        db.commit()
+        db.refresh(user)
     return user
+
+
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Dependency restricting endpoint access strictly to administrator accounts."""
+    if current_user.role != "admin" and not _is_admin_email(current_user.email):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator privileges required.",
+        )
+    return current_user
 
 
 @router.post(
@@ -58,15 +80,47 @@ def get_current_user(
     summary="Register a new user",
 )
 def register(body: RegisterRequest, db: Session = Depends(get_db)) -> UserOut:
-    """
-    Create a new user account.
-    Returns 409 if the email is already registered.
-    Passwords are stored as bcrypt hashes – never as plain text.
-    """
+    """Create a new user account (promotes automatically if listed in ADMIN_EMAILS)."""
+    email_lower = body.email.lower()
+    user = User(
+        name=body.name,
+        email=email_lower,
+        password_hash=hash_password(body.password),
+        role="admin" if _is_admin_email(email_lower) else "user",
+    )
+    db.add(user)
+    try:
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email address already exists.",
+        )
+    return user
+
+
+@router.post(
+    "/register-admin",
+    response_model=UserOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Register an administrator account using ADMIN_SETUP_KEY",
+)
+def register_admin(body: AdminRegisterRequest, db: Session = Depends(get_db)) -> UserOut:
+    """Create a new admin user after verifying the server's ADMIN_SETUP_KEY."""
+    configured_key = os.getenv("ADMIN_SETUP_KEY", "").strip()
+    if not configured_key or not hmac.compare_digest(body.admin_setup_key.strip(), configured_key):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid admin setup key.",
+        )
+
     user = User(
         name=body.name,
         email=body.email.lower(),
         password_hash=hash_password(body.password),
+        role="admin",
     )
     db.add(user)
     try:
@@ -87,17 +141,16 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)) -> UserOut:
     summary="Authenticate and obtain a JWT",
 )
 def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
-    """
-    Verify credentials and return a bearer token.
-    Returns a generic 401 for both bad email and bad password to avoid
-    leaking which part of the credential is wrong.
-    """
+    """Verify credentials and return a bearer token."""
     user = db.query(User).filter(User.email == body.email.lower()).first()
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password.",
         )
+    if _is_admin_email(user.email) and user.role != "admin":
+        user.role = "admin"
+        db.commit()
     token = create_access_token(subject=user.email)
     return TokenResponse(access_token=token)
 
@@ -108,5 +161,5 @@ def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     summary="Return the authenticated user's profile",
 )
 def me(current_user: User = Depends(get_current_user)) -> UserOut:
-    """Return basic identity info for the bearer-token holder."""
+    """Return basic identity info (including role) for the bearer-token holder."""
     return current_user
