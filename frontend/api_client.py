@@ -63,6 +63,19 @@ def register(name: str, email: str, password: str) -> dict:
     )
 
 
+def register_admin(name: str, email: str, password: str, admin_setup_key: str) -> dict:
+    return _request(
+        "POST",
+        f"{BASE_URL}/auth/register-admin",
+        json={
+            "name": name,
+            "email": email,
+            "password": password,
+            "admin_setup_key": admin_setup_key,
+        },
+    )
+
+
 def login(email: str, password: str) -> dict:
     return _request(
         "POST",
@@ -262,6 +275,60 @@ def get_trend_insights(token: str) -> dict:
         "GET",
         f"{BASE_URL}/recommendations/trend-insights",
         headers=_headers(token),
+    )
+
+
+# ── Admin Monitoring & Analytics ──────────────────────────────────────────────
+
+def get_admin_overview(token: str) -> dict:
+    return _request("GET", f"{BASE_URL}/admin/overview", headers=_headers(token))
+
+
+def get_admin_rejected_recommendations(
+    token: str, emotion: str = "", category: str = ""
+) -> dict:
+    params: dict = {}
+    if emotion and emotion.lower() != "all":
+        params["emotion"] = emotion.lower()
+    if category and category.lower() != "all":
+        params["category"] = category
+    return _request(
+        "GET",
+        f"{BASE_URL}/admin/rejected-recommendations",
+        params=params,
+        headers=_headers(token),
+    )
+
+
+def get_admin_users(token: str) -> dict:
+    return _request("GET", f"{BASE_URL}/admin/users", headers=_headers(token))
+
+
+def get_admin_audit_trail(
+    token: str, limit: int = 100, emotion: str = "", flagged_only: bool = False
+) -> dict:
+    params: dict = {"limit": limit, "flagged_only": flagged_only}
+    if emotion and emotion.lower() != "all":
+        params["emotion"] = emotion.lower()
+    return _request(
+        "GET",
+        f"{BASE_URL}/admin/audit-trail",
+        params=params,
+        headers=_headers(token),
+    )
+
+
+def get_admin_api_metrics(token: str) -> dict:
+    return _request("GET", f"{BASE_URL}/admin/api-metrics", headers=_headers(token))
+
+
+def run_admin_benchmark(token: str, entries: int = 100) -> dict:
+    return _request(
+        "POST",
+        f"{BASE_URL}/admin/benchmark",
+        json={"entries": entries},
+        headers=_headers(token),
+        timeout=120,
     )
 
 

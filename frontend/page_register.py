@@ -210,6 +210,10 @@ div.st-key-register_to_login button:hover * {{
             name = st.text_input("Full Name", placeholder="e.g. Alex Morgan")
             email = st.text_input("Work Email Address", placeholder="name@email.com")
             password = st.text_input("Password", type="password", placeholder="At least 6 characters")
+            as_admin = st.checkbox("Register as Administrator (requires Admin Setup Key)", value=False)
+            admin_key = ""
+            if as_admin:
+                admin_key = st.text_input("Admin Setup Key", type="password", placeholder="Enter admin setup key")
             submitted = st.form_submit_button("Create Account →", use_container_width=True)
 
         # Footer navigation row cleanly below the card
@@ -238,6 +242,9 @@ div.st-key-register_to_login button:hover * {{
         elif len(password) < 6:
             errors.append("Password must be at least 6 characters.")
 
+        if as_admin and not admin_key.strip():
+            errors.append("Please enter the Admin Setup Key to register an administrator account.")
+
         if errors:
             for e in errors:
                 st.error(e)
@@ -245,7 +252,10 @@ div.st-key-register_to_login button:hover * {{
 
         with st.spinner("Creating your private account…"):
             try:
-                resp = api_client.register(name.strip(), email.strip(), password)
+                if as_admin:
+                    resp = api_client.register_admin(name.strip(), email.strip(), password, admin_key.strip())
+                else:
+                    resp = api_client.register(name.strip(), email.strip(), password)
             except Exception:
                 st.error("Could not reach backend API. Is the server running?")
                 return
@@ -254,6 +264,8 @@ div.st-key-register_to_login button:hover * {{
             st.success("Account created successfully! Please sign in with your credentials.")
             st.session_state.page = "login"
             st.rerun()
+        elif resp.get("status_code") == 403:
+            st.error(resp.get("data", {}).get("detail", "Invalid admin setup key."))
         elif resp.get("status_code") == 409:
             st.error("An account with this email address is already registered.")
         elif resp.get("status_code") in (503, 504):

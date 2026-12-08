@@ -1,0 +1,446 @@
+"""
+page_admin.py – Administrator monitoring, rejected-recommendation insights, user directory,
+audit trails, API latency metrics, and in-UI throughput benchmark runner.
+"""
+
+import csv
+import io
+import streamlit as st
+from frontend import api_client
+from frontend.export_utils import format_emotion_display
+from frontend.theme import get_current_theme
+
+
+def _render_html(html: str) -> None:
+    cleaned = "\n".join(line.strip() for line in html.strip().splitlines())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+
+def _require_admin() -> bool:
+    if not st.session_state.token:
+        st.warning("Please sign in with an administrator account to view the Admin Dashboard.")
+        if st.button("Go to login", key="admin_go_login"):
+            st.session_state.page = "login"
+            st.rerun()
+        return False
+
+    user = st.session_state.user or {}
+    if user.get("role") != "admin":
+        st.error("Administrator privileges are required to access this page.")
+        if st.button("Back to Dashboard", key="admin_back_dash"):
+            st.session_state.page = "dashboard"
+            st.rerun()
+        return False
+    return True
+
+
+def _render_daily_trends_svg(days: list[dict], t: dict) -> None:
+    """Render 30-day daily analyses SVG bar chart without Altair dependency."""
+    if not days:
+        st.info("No activity recorded in the last 30 days.")
+        return
+
+    w, h, pad_x, pad_y = 560, 145, 18, 18
+    inner_w = w - 2 * pad_x
+    inner_h = h - 2 * pad_y
+    n = len(days)
+    max_val = max((d.get("analyses", 0) for d in days), default=1) or 1
+    slot_w = inner_w / max(1, n)
+    bar_w = max(8.0, min(28.0, slot_w * 0.6))
+    bar_col = t["accent"] if not t["is_dark"] else "#c06c84"
+    grid_col = t["box_border"]
+
+    bars_svg = []
+    for idx, d in enumerate(days):
+        cnt = int(d.get("analyses", 0))
+        bar_h = (cnt / max_val) * inner_h
+        x = pad_x + idx * slot_w + (slot_w - bar_w) / 2.0
+        y = pad_y + (inner_h - bar_h)
+        bars_svg.append(
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w:.1f}" height="{max(2.0, bar_h):.1f}" '
+            f'rx="3" fill="{bar_col}">'
+            f'<title>{d["date"]}: {cnt} analyses | {d.get("accepted", 0)} accepted | {d.get("rejected", 0)} rejected</title></rect>'
+        )
+
+    svg = f"""
+<div style="background-color: {t['box_bg']}; border: 1px solid {t['box_border']}; border-radius: 10px; padding: 12px 14px;">
+    <svg viewBox="0 0 {w} {h}" style="width: 100%; height: 155px; display: block;">
+        <line x1="{pad_x}" y1="{pad_y}" x2="{w - pad_x}" y2="{pad_y}" stroke="{grid_col}" stroke-dasharray="3,3" stroke-width="1" />
+        <line x1="{pad_x}" y1="{h - pad_y}" x2="{w - pad_x}" y2="{h - pad_y}" stroke="{grid_col}" stroke-width="1.2" />
+        {"".join(bars_svg)}
+    </svg>
+    <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: {t['text_muted']}; margin-top: 4px;">
+        <span>Start: {days[0]['date']}</span>
+        <span>Peak: {max_val} analyses/day</span>
+        <span>Latest: {days[-1]['date']}</span>
+    </div>
+</div>
+"""
+    _render_html(svg)
+
+
+def _audit_to_csv(items: list[dict]) -> bytes:
+    buf = io.StringIO()
+    fields = [
+        "analysis_id",
+        "created_at",
+        "user_id",
+        "user_name",
+        "user_email",
+        "source_type",
+        "dominant_emotion",
+        "top_confidence",
+        "uncertainty_flag",
+        "crisis_flag",
+        "sentiment_label",
+        "compound_score",
+        "recs_total",
+        "recs_accepted",
+        "recs_rejected",
+        "text_excerpt",
+    ]
+    writer = csv.DictWriter(buf, fieldnames=fields)
+    writer.writeheader()
+    for row in items:
+        out = dict(row)
+        out["dominant_emotion"] = format_emotion_display(row.get("dominant_emotion", "neutral"))
+        writer.writerow({k: out.get(k, "") for k in fields})
+    return buf.getvalue().encode("utf-8")
+
+
+def render() -> None:
+    if not _require_admin():
+        return
+
+    t = get_current_theme()
+    token = st.session_state.token
+    user = st.session_state.user or {}
+
+    _render_html(
+        f"""
+<div class="welcome-card">
+    <h2 style="margin: 0; color: {t['heading_color']};">🛡️ Admin Operations &amp; Quality Dashboard</h2>
+    <p style="margin: 6px 0 0 0; color: {t['text_secondary']}; font-size: 0.96rem;">
+        Signed in as Administrator <strong>{user.get('email', '')}</strong> — monitor platform usage,
+        rejected recommendations, audit trails, API latency, and throughput benchmarks.
+    </p>
+</div>
+"""
+    )
+
+    tab_overview, tab_rejected, tab_users_audit, tab_api_bench = st.tabs(
+        [
+            "📊 Overview & 30-Day Trends",
+            "👎 Rejected Recommendations",
+            "👥 Users & Audit Trail",
+            "⚡ API Metrics & Benchmark",
+        ]
+    )
+
+    # ── Tab 1: Overview & 30-Day Trends ───────────────────────────────────────
+    with tab_overview:
+        ov_resp = api_client.get_admin_overview(token)
+        if ov_resp.get("status_code") == 401:
+            st.error("Session expired. Please sign in again.")
+            st.session_state.token = None
+            st.session_state.page = "login"
+            st.rerun()
+            return
+        if ov_resp.get("status_code") != 200:
+            st.error(ov_resp.get("data", {}).get("detail", "Could not load admin overview."))
+            return
+
+        ov = ov_resp["data"]
+        c1, c2, c3, c4 = st.columns(4)
+        with c1:
+            _render_html(
+                f"""
+<div class="stat-card">
+    <div class="stat-title">Registered Users</div>
+    <div class="stat-value">{ov.get('total_users', 0)}</div>
+    <div style="font-size: 0.76rem; color: {t['text_muted']}; margin-top: 2px;">{ov.get('active_users_30d', 0)} active in last 30d</div>
+</div>
+"""
+            )
+        with c2:
+            _render_html(
+                f"""
+<div class="stat-card">
+    <div class="stat-title">Saved Analyses</div>
+    <div class="stat-value">{ov.get('total_analyses', 0)}</div>
+    <div style="font-size: 0.76rem; color: {t['text_muted']}; margin-top: 2px;">{ov.get('analyses_30d', 0)} in last 30 days</div>
+</div>
+"""
+            )
+        with c3:
+            acc_rate = ov.get("acceptance_rate", 0.0)
+            rate_col = "#2d6a4f" if ov.get("target_met") else t["heading_color"]
+            _render_html(
+                f"""
+<div class="stat-card">
+    <div class="stat-title">Acceptance Rate</div>
+    <div class="stat-value" style="color: {rate_col};">{acc_rate:.1f}%</div>
+    <div style="font-size: 0.76rem; color: {t['text_muted']}; margin-top: 2px;">{ov.get('accepted_count', 0)} accepted • {ov.get('rejected_count', 0)} rejected</div>
+</div>
+"""
+            )
+        with c4:
+            _render_html(
+                f"""
+<div class="stat-card">
+    <div class="stat-title">Safety &amp; Low-Conf Flags</div>
+    <div class="stat-value">{ov.get('low_confidence_count', 0)}</div>
+    <div style="font-size: 0.76rem; color: {t['neg_text']}; margin-top: 2px;">{ov.get('crisis_flagged_count', 0)} crisis keyword flags</div>
+</div>
+"""
+            )
+
+        st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
+
+        col_emo, col_trend = st.columns([1, 1.3])
+        with col_emo:
+            st.markdown("### Platform Emotion Insights")
+            emo_dist = ov.get("emotion_distribution", {})
+            total_emos = sum(emo_dist.values()) or 1
+            for emo in ["joy", "neutral", "sadness", "anger", "fear", "surprise"]:
+                cnt = emo_dist.get(emo, 0)
+                pct = int((cnt / total_emos) * 100)
+                theme = t["emo_themes"].get(emo, {"fill": "#4a2545", "track": "#ede7f1", "border": "#dfd3e7"})
+                _render_html(
+                    f"""
+<div style="margin-bottom: 10px;">
+    <div style="display: flex; justify-content: space-between; margin-bottom: 3px; font-size: 0.88rem;">
+        <span style="font-weight: 600; color: {t['text_primary']};">{format_emotion_display(emo)}</span>
+        <span style="font-weight: 700; color: {theme['fill']};">{cnt} ({pct}%)</span>
+    </div>
+    <div style="background-color: {theme['track']}; border: 1px solid {theme['border']}; border-radius: 5px; height: 8px; width: 100%; overflow: hidden;">
+        <div style="background-color: {theme['fill']}; width: {pct}%; height: 100%; border-radius: 5px;"></div>
+    </div>
+</div>
+"""
+                )
+
+        with col_trend:
+            st.markdown("### 30-Day Daily Usage Trend")
+            _render_daily_trends_svg(ov.get("daily_trends_30d", []), t)
+            sent_dist = ov.get("sentiment_distribution", {})
+            st.caption(
+                f"Polarity Breakdown — Positive: {sent_dist.get('Positive', 0)} | "
+                f"Negative: {sent_dist.get('Negative', 0)} | "
+                f"Neutral: {sent_dist.get('Neutral', 0)} | "
+                f"Pending Feedback: {ov.get('pending_count', 0)}"
+            )
+
+    # ── Tab 2: Unsatisfied / Rejected Recommendations ──────────────────────────
+    with tab_rejected:
+        st.markdown("### Unsatisfied & Rejected Recommendations Monitor")
+        st.caption(
+            "Track which wellness suggestions users rejected to evaluate recommendation quality and refine catalog mapping."
+        )
+        rf1, rf2 = st.columns(2)
+        with rf1:
+            rej_emo = st.selectbox(
+                "Filter by Emotion Trigger",
+                options=["All", "Joy", "Sadness", "Anger", "Fear", "Surprise", "Calm"],
+                key="adm_rej_emo",
+            )
+        with rf2:
+            rej_cat = st.selectbox(
+                "Filter by Category",
+                options=[
+                    "All",
+                    "Mindfulness",
+                    "Physical Movement",
+                    "Cognitive Reframing",
+                    "Gratitude & Savoring",
+                    "Interpersonal Communication",
+                ],
+                key="adm_rej_cat",
+            )
+
+        rej_resp = api_client.get_admin_rejected_recommendations(
+            token, emotion=rej_emo, category=rej_cat
+        )
+        if rej_resp.get("status_code") == 200:
+            rdata = rej_resp["data"]
+            st.markdown(
+                f"**Total Platform Rejections:** `{rdata.get('total_rejected', 0)}` &nbsp;|&nbsp; "
+                f"**Matching Selection:** `{rdata.get('filtered_count', 0)}`"
+            )
+
+            scol1, scol2 = st.columns([1.3, 0.9])
+            with scol1:
+                st.markdown("#### Most Rejected Suggestions")
+                by_sug = rdata.get("summary_by_suggestion", [])
+                if by_sug:
+                    sug_rows = [
+                        {
+                            "Title": s["title"],
+                            "Category": s["category"],
+                            "Trigger": format_emotion_display(s["emotion_trigger"]),
+                            "Rejected": s["rejected_count"],
+                            "Accepted": s["accepted_count"],
+                            "Rejection %": f"{s['rejection_rate']:.1f}%",
+                        }
+                        for s in by_sug
+                    ]
+                    st.dataframe(sug_rows, use_container_width=True, hide_index=True)
+                else:
+                    st.info("No rejected recommendations recorded yet.")
+            with scol2:
+                st.markdown("#### Rejection Rate by Emotion")
+                by_emo = rdata.get("summary_by_emotion", [])
+                if by_emo:
+                    emo_rows = [
+                        {
+                            "Emotion": format_emotion_display(e["emotion"]),
+                            "Rejected": e["rejected_count"],
+                            "Decided": e["total_decided"],
+                            "Rejection %": f"{e['rejection_rate']:.1f}%",
+                        }
+                        for e in by_emo
+                    ]
+                    st.dataframe(emo_rows, use_container_width=True, hide_index=True)
+
+            st.markdown("#### Recent Rejected Recommendation Log")
+            recent_rej = rdata.get("recent_rejected", [])
+            if recent_rej:
+                log_rows = [
+                    {
+                        "Feedback ID": r["feedback_id"],
+                        "User": r["user_email"],
+                        "Suggestion": r["title"],
+                        "Category": r["category"],
+                        "Trigger": format_emotion_display(r["emotion_trigger"]),
+                        "Reflection Excerpt": r["analysis_excerpt"] or "—",
+                        "Rejected At": (r.get("rejected_at") or "")[:16].replace("T", " "),
+                    }
+                    for r in recent_rej
+                ]
+                st.dataframe(log_rows, use_container_width=True, hide_index=True)
+        else:
+            st.error("Failed to fetch rejected recommendations.")
+
+    # ── Tab 3: Users Directory & End-to-End Audit Trail ───────────────────────
+    with tab_users_audit:
+        st.markdown("### Registered User Directory")
+        u_resp = api_client.get_admin_users(token)
+        if u_resp.get("status_code") == 200:
+            users_list = u_resp["data"].get("users", [])
+            user_rows = [
+                {
+                    "ID": u["id"],
+                    "Name": u["name"],
+                    "Email": u["email"],
+                    "Role": u["role"].upper(),
+                    "Age": u.get("age") or "—",
+                    "Gender": u.get("gender") or "—",
+                    "Analyses": u["analyses_count"],
+                    "Accepted Habits": u["accepted_habits_count"],
+                    "Rejected": u["rejected_count"],
+                    "Joined": (u.get("created_at") or "")[:10],
+                }
+                for u in users_list
+            ]
+            st.dataframe(user_rows, use_container_width=True, hide_index=True)
+        else:
+            st.error("Could not load user directory.")
+
+        st.markdown("---")
+        st.markdown("### Journal History & Audit Trail")
+        af1, af2, af3 = st.columns([1.4, 1.4, 1.2], vertical_alignment="bottom")
+        with af1:
+            audit_emo = st.selectbox(
+                "Emotion Filter",
+                options=["All", "Joy", "Sadness", "Anger", "Fear", "Surprise", "Calm"],
+                key="adm_audit_emo",
+            )
+        with af2:
+            flagged_only = st.checkbox("Show only flagged / low-confidence entries", key="adm_audit_flag")
+
+        a_resp = api_client.get_admin_audit_trail(
+            token, limit=100, emotion=audit_emo, flagged_only=flagged_only
+        )
+        if a_resp.get("status_code") == 200:
+            audit_items = a_resp["data"].get("items", [])
+            with af3:
+                if audit_items:
+                    st.download_button(
+                        "📥 Export Audit CSV",
+                        data=_audit_to_csv(audit_items),
+                        file_name="moodmentor_admin_audit_trail.csv",
+                        mime="text/csv",
+                        key="adm_dl_audit",
+                        use_container_width=True,
+                    )
+            if audit_items:
+                audit_rows = [
+                    {
+                        "Analysis ID": r["analysis_id"],
+                        "User": r["user_email"],
+                        "Source": r["source_type"],
+                        "Emotion": format_emotion_display(r["dominant_emotion"]),
+                        "Conf %": f"{int(r['top_confidence'] * 100)}%",
+                        "Uncertain": "Yes" if r["uncertainty_flag"] else "No",
+                        "Crisis": "YES" if r["crisis_flag"] else "No",
+                        "Polarity": r["sentiment_label"],
+                        "Recs (Acc/Rej)": f"{r['recs_accepted']}/{r['recs_rejected']}",
+                        "Text": r["text_excerpt"],
+                        "Timestamp": (r.get("created_at") or "")[:16].replace("T", " "),
+                    }
+                    for r in audit_items
+                ]
+                st.dataframe(audit_rows, use_container_width=True, hide_index=True)
+            else:
+                st.info("No audit trail entries match the active filters.")
+
+    # ── Tab 4: API Performance Monitoring & Benchmark Runner ──────────────────
+    with tab_api_bench:
+        st.markdown("### Live API Performance Monitoring")
+        m_resp = api_client.get_admin_api_metrics(token)
+        if m_resp.get("status_code") == 200:
+            mdata = m_resp["data"]
+            mc1, mc2, mc3, mc4 = st.columns(4)
+            mc1.metric("Uptime", f"{mdata.get('uptime_seconds', 0):.0f}s")
+            mc2.metric("Total API Requests", mdata.get("total_requests", 0))
+            mc3.metric("Error Responses (4xx/5xx)", mdata.get("error_requests", 0))
+            mc4.metric("Error Rate", f"{mdata.get('error_rate_pct', 0.0):.2f}%")
+
+            eps = mdata.get("endpoints", [])
+            if eps:
+                st.dataframe(eps, use_container_width=True, hide_index=True)
+        else:
+            st.error("Unable to fetch API performance metrics.")
+
+        st.markdown("---")
+        st.markdown("### Built-In Throughput Benchmark Runner")
+        st.caption(
+            "Verify end-to-end preprocessing, VADER, DistilBERT inference, and recommendation generation against the < 120s target."
+        )
+        bc1, bc2 = st.columns([1.2, 1.2], vertical_alignment="bottom")
+        with bc1:
+            bench_n = st.selectbox(
+                "Entries to Benchmark",
+                options=[10, 100, 250, 500],
+                index=1,
+                key="adm_bench_entries",
+            )
+        with bc2:
+            run_bench = st.button("🚀 Run Live Benchmark", key="adm_run_bench_btn", use_container_width=True)
+
+        if run_bench:
+            with st.spinner(f"Running {bench_n}-entry pipeline benchmark…"):
+                b_resp = api_client.run_admin_benchmark(token, entries=int(bench_n))
+            if b_resp.get("status_code") == 200:
+                st.session_state["adm_last_bench"] = b_resp["data"]
+            else:
+                st.error(b_resp.get("data", {}).get("detail", "Benchmark failed."))
+
+        last_b = st.session_state.get("adm_last_bench")
+        if last_b:
+            rc1, rc2, rc3, rc4 = st.columns(4)
+            rc1.metric("Entries Processed", last_b.get("num_entries", 0))
+            rc2.metric("Total Time", f"{last_b.get('total_processing_seconds', 0)}s")
+            rc3.metric("Throughput", f"{last_b.get('entries_per_second', 0)} / sec")
+            rc4.metric("Target (<120s)", "PASS" if last_b.get("target_met") else "FAIL")
+            st.json(last_b.get("pipeline_breakdown_seconds", {}))

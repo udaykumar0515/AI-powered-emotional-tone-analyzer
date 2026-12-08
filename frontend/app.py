@@ -680,6 +680,7 @@ div.st-key-nav_register button:hover {{
 div.st-key-nav_dash button,
 div.st-key-nav_analysis button,
 div.st-key-nav_history button,
+div.st-key-nav_admin button,
 div.st-key-nav_profile button,
 div.st-key-nav_logout button {{
     background: {nav_btn_bg} !important;
@@ -696,6 +697,7 @@ div.st-key-nav_logout button {{
 div.st-key-nav_dash button *,
 div.st-key-nav_analysis button *,
 div.st-key-nav_history button *,
+div.st-key-nav_admin button *,
 div.st-key-nav_profile button *,
 div.st-key-nav_logout button * {{
     color: {nav_btn_text} !important;
@@ -705,6 +707,7 @@ div.st-key-nav_logout button * {{
 div.st-key-nav_dash button:hover,
 div.st-key-nav_analysis button:hover,
 div.st-key-nav_history button:hover,
+div.st-key-nav_admin button:hover,
 div.st-key-nav_profile button:hover,
 div.st-key-nav_logout button:hover {{
     background: {bg_surface_alt} !important;
@@ -716,6 +719,7 @@ div.st-key-nav_logout button:hover {{
 div.st-key-nav_dash button:hover *,
 div.st-key-nav_analysis button:hover *,
 div.st-key-nav_history button:hover *,
+div.st-key-nav_admin button:hover *,
 div.st-key-nav_profile button:hover *,
 div.st-key-nav_logout button:hover * {{
     color: {brand_heading} !important;
@@ -725,6 +729,7 @@ div.st-key-nav_logout button:hover * {{
 div.st-key-nav_dash button[kind="primary"],
 div.st-key-nav_analysis button[kind="primary"],
 div.st-key-nav_history button[kind="primary"],
+div.st-key-nav_admin button[kind="primary"],
 div.st-key-nav_profile button[kind="primary"] {{
     background: {brand_primary} !important;
     border: 1.5px solid {brand_primary} !important;
@@ -735,6 +740,7 @@ div.st-key-nav_profile button[kind="primary"] {{
 div.st-key-nav_dash button[kind="primary"] *,
 div.st-key-nav_analysis button[kind="primary"] *,
 div.st-key-nav_history button[kind="primary"] *,
+div.st-key-nav_admin button[kind="primary"] *,
 div.st-key-nav_profile button[kind="primary"] * {{
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
@@ -1090,8 +1096,20 @@ def nav_bar() -> None:
     curr = st.session_state.page
 
     if st.session_state.token:
-        # Authenticated Navbar
-        cols = st.columns([2.2, 1.25, 1.2, 1.15, 1.15, 1.05, 0.95], vertical_alignment="center")
+        # Refresh user role seamlessly if session predates role field
+        if not isinstance(st.session_state.user, dict) or "role" not in st.session_state.user:
+            from frontend import api_client
+            me_resp = api_client.get_me(st.session_state.token)
+            if me_resp.get("status_code") == 200:
+                st.session_state.user = me_resp.get("data", {})
+
+        is_admin = (st.session_state.user or {}).get("role") == "admin"
+
+        if is_admin:
+            cols = st.columns([1.9, 1.15, 1.1, 1.05, 1.05, 1.05, 1.0, 0.9], vertical_alignment="center")
+        else:
+            cols = st.columns([2.2, 1.25, 1.2, 1.15, 1.15, 1.05, 0.95], vertical_alignment="center")
+
         with cols[0]:
             st.markdown(
                 f"""<div class='nav-brand'>
@@ -1106,14 +1124,21 @@ def nav_bar() -> None:
             go("analysis")
         if cols[3].button("History", key="nav_history", use_container_width=True, type="primary" if curr == "history" else "secondary"):
             go("history")
-        if cols[4].button("Profile", key="nav_profile", use_container_width=True, type="primary" if curr == "profile" else "secondary"):
+
+        idx_offset = 4
+        if is_admin:
+            if cols[4].button("Admin", key="nav_admin", use_container_width=True, type="primary" if curr == "admin" else "secondary"):
+                go("admin")
+            idx_offset = 5
+
+        if cols[idx_offset].button("Profile", key="nav_profile", use_container_width=True, type="primary" if curr == "profile" else "secondary"):
             go("profile")
-        if cols[5].button("Logout", key="nav_logout", use_container_width=True, type="secondary"):
+        if cols[idx_offset + 1].button("Logout", key="nav_logout", use_container_width=True, type="secondary"):
             st.session_state.token = None
             st.session_state.user = None
             go("home")
         mode_btn_label = "Light" if is_dark else "Dark"
-        if cols[6].button(mode_btn_label, key="nav_mode_toggle_auth", use_container_width=True):
+        if cols[idx_offset + 2].button(mode_btn_label, key="nav_mode_toggle_auth", use_container_width=True):
             st.session_state.dark_mode = not st.session_state.dark_mode
             st.rerun()
     else:
@@ -1167,6 +1192,7 @@ from frontend import (  # noqa: E402
     page_analysis,
     page_history,
     page_profile,
+    page_admin,
 )
 
 page_map = {
@@ -1177,6 +1203,7 @@ page_map = {
     "analysis": page_analysis.render,
     "history": page_history.render,
     "profile": page_profile.render,
+    "admin": page_admin.render,
 }
 
 nav_bar()
