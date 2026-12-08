@@ -280,8 +280,17 @@ def get_trend_insights(token: str) -> dict:
 
 # ── Admin Monitoring & Analytics ──────────────────────────────────────────────
 
-def get_admin_overview(token: str) -> dict:
-    return _request("GET", f"{BASE_URL}/admin/overview", headers=_headers(token))
+def get_admin_overview(token: str, timeframe: str = "30d") -> dict:
+    return _request(
+        "GET",
+        f"{BASE_URL}/admin/overview",
+        params={"timeframe": timeframe},
+        headers=_headers(token),
+    )
+
+
+def get_admin_model_metrics(token: str) -> dict:
+    return _request("GET", f"{BASE_URL}/admin/model-metrics", headers=_headers(token))
 
 
 def get_admin_rejected_recommendations(

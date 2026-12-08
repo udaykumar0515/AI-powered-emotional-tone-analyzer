@@ -3,10 +3,30 @@ page_dashboard.py – Authenticated wellness analytics, trend insights, and habi
 """
 
 from collections import Counter
+from datetime import datetime, timedelta, timezone
 import streamlit as st
 from frontend import api_client
 from frontend.export_utils import build_summary_pdf, format_emotion_display
 from frontend.theme import get_current_theme
+
+
+def _filter_by_timeframe(items: list[dict], tf_label: str) -> list[dict]:
+    if tf_label == "All Time":
+        return items
+    days = 7 if tf_label == "7 Days" else 30
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    filtered = []
+    for item in items:
+        raw_ts = item.get("created_at") or ""
+        try:
+            dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            if dt >= cutoff:
+                filtered.append(item)
+        except Exception:
+            filtered.append(item)
+    return filtered
 
 
 def _require_auth() -> bool:
@@ -132,11 +152,20 @@ def render() -> None:
             use_container_width=True,
         )
 
-    # Calculate Top Detected Tone
+    # Timeframe filter + Calculate Top Detected Tone
+    dash_tf = st.radio(
+        "Dashboard Timeframe",
+        options=["7 Days", "30 Days", "All Time"],
+        index=2,
+        horizontal=True,
+        key="dash_timeframe",
+    )
+    scoped_items = _filter_by_timeframe(history_items, dash_tf)
+
     top_emotion = "—"
     emotion_counts: Counter = Counter()
-    if history_items:
-        for item in history_items:
+    if scoped_items:
+        for item in scoped_items:
             e = item.get("dominant_emotion", "").lower()
             if e == "love":
                 e = "joy"
@@ -151,8 +180,8 @@ def render() -> None:
         _render_html(
             f"""
 <div class="stat-card">
-    <div class="stat-title">Total Analyses</div>
-    <div class="stat-value">{total_count}</div>
+    <div class="stat-title">Total Analyses ({dash_tf})</div>
+    <div class="stat-value">{len(scoped_items) if dash_tf != 'All Time' else total_count}</div>
 </div>
 """
         )
@@ -194,10 +223,10 @@ def render() -> None:
     trend_col, recent_col = st.columns([1, 1.2])
 
     with trend_col:
-        st.markdown("### Emotional Tone Distribution")
+        st.markdown(f"### Emotional Tone Distribution ({dash_tf})")
         st.caption("Proportion of reflections classified into canonical tones:")
-        if not history_items:
-            st.info("No reflection history available yet.")
+        if not scoped_items:
+            st.info("No reflection history available in this timeframe yet.")
         else:
             total_emos = sum(emotion_counts.values()) or 1
             for emo in ["joy", "neutral", "sadness", "anger", "fear", "surprise"]:
@@ -219,9 +248,9 @@ def render() -> None:
 """
                 )
 
-            if len(history_items) >= 2:
+            if len(scoped_items) >= 2:
                 st.markdown("#### Polarity Trend Over Recent Entries")
-                chronological = list(reversed(history_items[:20]))
+                chronological = list(reversed(scoped_items[:20]))
                 chart_vals = [float(item.get("compound_score", 0.0)) for item in chronological]
                 _render_polarity_sparkline(chart_vals, t)
 
