@@ -1,7 +1,6 @@
 """
-page_home.py – Original editorial split opening page for MoodMentor.
-Left column features original MoodMentor copy, a bespoke static SVG "Six Undertones"
-art composition, and tone palette. Right column provides the 3-tab Auth Card
+page_home.py – MoodMentor public welcome page with editorial hero, original capability
+& workflow cards, responsible-AI highlights, and a right-hand Auth Side Panel
 (User Login, Admin Login, Register).
 """
 
@@ -111,63 +110,6 @@ def _handle_register(
         st.error("Registration could not be completed. Please try again.")
 
 
-def _artwork_svg(is_dark: bool) -> str:
-    """Original MoodMentor 'Six Undertones' abstract editorial vector composition."""
-    canvas_bg = "#171321" if is_dark else "#fbf7f2"
-    frame_stroke = "#362e45" if is_dark else "#e6dfd7"
-    ink_subtle = "#a098ad" if is_dark else "#7c7285"
-    plum = "#96478c" if is_dark else "#4a2545"
-    rose = "#c06c84"
-    sage = "#34d399" if is_dark else "#2d6a4f"
-    cobalt = "#60a5fa" if is_dark else "#2b6cb0"
-    amber = "#fbbf24" if is_dark else "#d69e2e"
-    violet = "#a78bfa" if is_dark else "#6b46c1"
-    crimson = "#f87171" if is_dark else "#c53030"
-
-    return f"""
-<div style="background: {canvas_bg}; border: 1px solid {frame_stroke}; border-radius: 16px; padding: 14px 16px 12px 16px; margin: 1.35rem 0 1.15rem 0;">
-    <svg viewBox="0 0 560 220" style="width: 100%; height: auto; display: block;">
-        <defs>
-            <linearGradient id="mmHorizon" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="{plum}" stop-opacity="0.22" />
-                <stop offset="50%" stop-color="{rose}" stop-opacity="0.18" />
-                <stop offset="100%" stop-color="{amber}" stop-opacity="0.14" />
-            </linearGradient>
-        </defs>
-
-        <!-- Minimalist Horizon Mat -->
-        <rect x="4" y="4" width="552" height="212" rx="12" fill="url(#mmHorizon)" stroke="{frame_stroke}" stroke-width="1" />
-
-        <!-- Flowing Layered Emotional Ribbons -->
-        <path d="M 18 158 C 115 95, 205 182, 310 112 C 395 55, 470 120, 542 74"
-              fill="none" stroke="{plum}" stroke-width="2.6" stroke-opacity="0.72" />
-        <path d="M 18 176 C 130 132, 220 74, 332 136 C 415 180, 480 96, 542 126"
-              fill="none" stroke="{rose}" stroke-width="2.2" stroke-opacity="0.82" />
-        <path d="M 18 124 C 95 162, 185 58, 285 96 C 375 130, 455 44, 542 94"
-              fill="none" stroke="{cobalt}" stroke-width="1.6" stroke-dasharray="5,5" stroke-opacity="0.65" />
-
-        <!-- Soft Overlapping Abstract Sun & Moon Orbs -->
-        <circle cx="132" cy="96" r="46" fill="{sage}" fill-opacity="0.16" stroke="{sage}" stroke-opacity="0.35" stroke-width="1" />
-        <circle cx="248" cy="122" r="54" fill="{rose}" fill-opacity="0.16" stroke="{rose}" stroke-opacity="0.35" stroke-width="1" />
-        <circle cx="364" cy="92" r="48" fill="{violet}" fill-opacity="0.16" stroke="{violet}" stroke-opacity="0.35" stroke-width="1" />
-        <circle cx="446" cy="126" r="36" fill="{amber}" fill-opacity="0.18" stroke="{amber}" stroke-opacity="0.4" stroke-width="1" />
-
-        <!-- Fine Constellation Reference Dots -->
-        <circle cx="96" cy="134" r="5" fill="{sage}" />
-        <circle cx="176" cy="98" r="5" fill="{plum}" />
-        <circle cx="268" cy="134" r="5.5" fill="{cobalt}" />
-        <circle cx="348" cy="92" r="5" fill="{violet}" />
-        <circle cx="426" cy="118" r="5" fill="{amber}" />
-        <circle cx="496" cy="86" r="4.5" fill="{crimson}" />
-
-        <!-- Subtle Gallery Caption Inside Frame -->
-        <text x="22" y="28" font-size="10.5" font-weight="600" letter-spacing="1.6" fill="{ink_subtle}">SPECTRUM STUDY · SIX EMOTIONAL CURRENTS</text>
-        <text x="538" y="198" font-size="10" text-anchor="end" fill="{ink_subtle}">MoodMentor Studio</text>
-    </svg>
-</div>
-"""
-
-
 def render() -> None:
     if st.session_state.token:
         role = (st.session_state.user or {}).get("role", "user")
@@ -186,8 +128,13 @@ def render() -> None:
         input_bg = "#221d30"
         input_border = "#362e45"
         input_text = "#f3ecf6"
-        shadow = "0 12px 30px rgba(0, 0, 0, 0.45)"
-        dot_border = "#362e45"
+        shadow = "0 10px 26px rgba(0, 0, 0, 0.45)"
+        hero_grad = (
+            "radial-gradient(circle at 88% 18%, rgba(192, 108, 132, 0.18), transparent 46%), "
+            "radial-gradient(circle at 12% 88%, rgba(126, 59, 117, 0.22), transparent 50%), "
+            "linear-gradient(135deg, #1d1829 0%, #15111f 100%)"
+        )
+        quote_bg = "rgba(34, 29, 48, 0.72)"
     else:
         card_bg = "#ffffff"
         card_border = "#eae5ef"
@@ -198,49 +145,74 @@ def render() -> None:
         input_bg = "#ffffff"
         input_border = "#dcd5e2"
         input_text = "#2b2d42"
-        shadow = "0 12px 28px rgba(74, 37, 69, 0.06)"
-        dot_border = "#e5ded6"
+        shadow = "0 10px 24px rgba(74, 37, 69, 0.06)"
+        hero_grad = (
+            "radial-gradient(circle at 90% 15%, rgba(192, 108, 132, 0.14), transparent 46%), "
+            "radial-gradient(circle at 10% 88%, rgba(74, 37, 69, 0.08), transparent 52%), "
+            "linear-gradient(135deg, #ffffff 0%, #faf6f9 100%)"
+        )
+        quote_bg = "rgba(255, 255, 255, 0.78)"
 
     st.markdown(
         f"""
 <style>
-.mm-editorial-panel {{
-    background: {card_bg};
+.mm-hero-art {{
+    position: relative;
+    background: {hero_grad};
     border: 1px solid {card_border};
     border-radius: 18px;
-    padding: 2.1rem 2.15rem 1.85rem 2.15rem;
+    padding: 2.1rem 2.2rem 1.8rem 2.2rem;
     box-shadow: {shadow};
+    overflow: hidden;
+    margin-bottom: 1.25rem;
 }}
-.mm-tone-strip {{
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 0.4rem;
-    margin-bottom: 1.1rem;
+.mm-hero-art::after {{
+    content: "”";
+    position: absolute;
+    right: 26px;
+    top: -12px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 7.5rem;
+    line-height: 1;
+    color: {accent};
+    opacity: 0.08;
+    pointer-events: none;
 }}
-.mm-tone-chip {{
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 11px;
-    border-radius: 9999px;
-    background: {subtle_bg};
-    border: 1px solid {dot_border};
-    font-size: 0.80rem;
-    font-weight: 600;
+.mm-editorial-quote {{
+    margin-top: 1.25rem;
+    background: {quote_bg};
+    border: 1px solid {card_border};
+    border-left: 3.5px solid #c06c84;
+    border-radius: 0 10px 10px 0;
+    padding: 0.75rem 1rem;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 0.94rem;
     color: {heading};
 }}
-.mm-dot {{
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: inline-block;
+.mm-side-auth-hdr {{
+    background: {card_bg};
+    border: 1px solid {card_border};
+    border-top: 4px solid #c06c84;
+    border-radius: 14px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 0.8rem;
+    box-shadow: {shadow};
+}}
+.mm-step-card {{
+    background: {card_bg};
+    border: 1px solid {card_border};
+    border-top: 3px solid #c06c84;
+    border-radius: 12px;
+    padding: 1.05rem 1.15rem;
+    box-shadow: {shadow};
+    height: 100%;
 }}
 div[data-testid="stForm"] {{
     background: {card_bg} !important;
     border: 1px solid {card_border} !important;
     border-radius: 14px !important;
-    padding: 1.25rem 1.4rem 1.35rem 1.4rem !important;
+    padding: 1.2rem 1.35rem 1.3rem 1.35rem !important;
     box-shadow: {shadow} !important;
 }}
 div[data-baseweb="input"] {{
@@ -257,54 +229,158 @@ div[data-baseweb="input"] {{
         unsafe_allow_html=True,
     )
 
-    col_left, col_right = st.columns([1.2, 0.95], gap="large", vertical_alignment="top")
+    main_col, side_panel = st.columns([1.48, 0.88], gap="large", vertical_alignment="top")
 
-    with col_left:
-        artwork = _artwork_svg(is_dark)
+    # ── Left / Main Column: MoodMentor's Original Front Page ──────────────────
+    with main_col:
         _render_html(
             f"""
-<div class="mm-editorial-panel">
-    <div style="font-size: 0.76rem; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; color: #c06c84; margin-bottom: 10px;">
-        MoodMentor · Emotional Tone Studio
+<div class="mm-hero-art">
+    <div style="display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 9999px; background: rgba(192, 108, 132, 0.14); color: #c06c84; font-size: 0.82rem; font-weight: 700; margin-bottom: 12px;">
+        💬 AI-Powered Emotional Tone &amp; Wellness Platform
     </div>
-    <h1 style="font-size: 2.38rem; font-weight: 800; color: {heading}; line-height: 1.16; margin: 0 0 0.8rem 0; letter-spacing: -0.025em;">
-        Words carry weather.<br>We help you map the forecast.
+    <h1 style="font-size: 2.45rem; font-weight: 800; color: {heading}; line-height: 1.16; margin: 0 0 0.8rem 0; letter-spacing: -0.025em;">
+        Reflect with Nuance. Build Mindful Habits.
     </h1>
-    <p style="font-size: 1.01rem; color: {text_sec}; line-height: 1.62; margin: 0;">
-        Most days aren't purely good or bad—they're a mix of relief, quiet pressure, and unexpected sparks.
-        MoodMentor reads six nuanced emotional tones alongside sentiment polarity, then turns your entries into
-        small, practical micro-habits that actually fit a busy workday.
+    <p style="font-size: 1.02rem; color: {text_sec}; line-height: 1.62; margin: 0;">
+        MoodMentor helps teams and individuals understand emotional tone in written messages and reflection logs
+        using fine-grained transformer classification, responsible AI guardrails, and actionable micro-practices.
     </p>
-
-    {artwork}
-
-    <div class="mm-tone-strip">
-        <span class="mm-tone-chip"><span class="mm-dot" style="background:#2d6a4f;"></span>Joy</span>
-        <span class="mm-tone-chip"><span class="mm-dot" style="background:#64748b;"></span>Calm</span>
-        <span class="mm-tone-chip"><span class="mm-dot" style="background:#2b6cb0;"></span>Sadness</span>
-        <span class="mm-tone-chip"><span class="mm-dot" style="background:#c53030;"></span>Anger</span>
-        <span class="mm-tone-chip"><span class="mm-dot" style="background:#6b46c1;"></span>Fear</span>
-        <span class="mm-tone-chip"><span class="mm-dot" style="background:#d69e2e;"></span>Surprise</span>
-    </div>
-
-    <div style="border-top: 1px solid {card_border}; padding-top: 0.85rem; font-size: 0.83rem; color: {text_sec}; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-        <span>6-Class DistilBERT + VADER Polarity</span>
-        <span>Private Per-Account Journals · Redacted Admin Portal</span>
+    <div class="mm-editorial-quote">
+        "Between stimulus and response there is a space—clear language helps you find it before stress picks the reply."
     </div>
 </div>
 """
         )
 
-    with col_right:
+        # Platform Capabilities (Original 2x2 MoodMentor Feature Cards)
+        st.markdown("### 🎭 Platform Capabilities & Deep NLP")
+        st.caption("Advanced multi-class neural emotion classification paired with evidence-based guidance.")
+
+        f1, f2 = st.columns(2)
+        with f1:
+            _render_html(
+                """
+<div class="feature-box">
+    <div class="feature-icon">🎭</div>
+    <div class="feature-title">Fine-Grained 6-Class Emotion Recognition</div>
+    <div class="feature-desc">
+        Identifies nuanced emotional states—Joy, Calm, Sadness, Anger, Fear, and Surprise—with
+        calibrated probabilities rather than flattening your thoughts into simple +/- labels.
+    </div>
+</div>
+<div class="feature-box">
+    <div class="feature-icon">📊</div>
+    <div class="feature-title">VADER Baseline Polarity Comparison</div>
+    <div class="feature-desc">
+        Compare deep DistilBERT contextual predictions against VADER sentiment polarity side-by-side
+        to spot sarcasm, mixed feelings, and subtle tonal shifts.
+    </div>
+</div>
+"""
+            )
+        with f2:
+            _render_html(
+                """
+<div class="feature-box">
+    <div class="feature-icon">💡</div>
+    <div class="feature-title">Curated Wellness Micro-Actions</div>
+    <div class="feature-desc">
+        Receive tailored 2-to-5 minute practices across mindfulness, box-breathing, cognitive reframing,
+        and movement resets mapped to your detected state.
+    </div>
+</div>
+<div class="feature-box">
+    <div class="feature-icon">📁</div>
+    <div class="feature-title">Batch CSV Processing &amp; PDF Reports</div>
+    <div class="feature-desc">
+        Analyze single reflections or upload up to 500 batch entries at once, filter history by timeframe,
+        and export polished PDF summaries anytime.
+    </div>
+</div>
+"""
+            )
+
+        # How It Works (3-Step Flow)
+        st.markdown("### ⚙️ How MoodMentor Works")
+        w1, w2, w3 = st.columns(3)
+        with w1:
+            _render_html(
+                """
+<div class="mm-step-card">
+    <div style="font-size: 0.76rem; font-weight: 700; color: #c06c84; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Step 1</div>
+    <div class="feature-title">Express &amp; Reflect</div>
+    <div class="feature-desc">
+        Log reflection notes, email drafts, or CSV uploads privately inside your authenticated session.
+    </div>
+</div>
+"""
+            )
+        with w2:
+            _render_html(
+                """
+<div class="mm-step-card">
+    <div style="font-size: 0.76rem; font-weight: 700; color: #c06c84; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Step 2</div>
+    <div class="feature-title">Dual Neural Inference</div>
+    <div class="feature-desc">
+        DistilBERT scores 6 canonical emotions in parallel with VADER polarity and safety guardrails.
+    </div>
+</div>
+"""
+            )
+        with w3:
+            _render_html(
+                """
+<div class="mm-step-card">
+    <div style="font-size: 0.76rem; font-weight: 700; color: #c06c84; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Step 3</div>
+    <div class="feature-title">Build Mindful Habits</div>
+    <div class="feature-desc">
+        Save micro-actions that work for you and track polarity trends across 7-day, 30-day, and all-time views.
+    </div>
+</div>
+"""
+            )
+
+        st.markdown("<div style='height: 0.9rem;'></div>", unsafe_allow_html=True)
+
+        # Compact Privacy & Responsible AI Bar
+        p1, p2 = st.columns(2)
+        with p1:
+            _render_html(
+                """
+<div class="feature-box">
+    <div class="feature-title">🔒 Private Journals &amp; Redacted Governance</div>
+    <div class="feature-desc">
+        Reflections stay strictly isolated per user ID. The detached Admin Portal masks user identities and
+        journal text while monitoring platform quality.
+    </div>
+</div>
+"""
+            )
+        with p2:
+            _render_html(
+                """
+<div class="feature-box">
+    <div class="feature-title">🆘 Responsible Guardrails &amp; Non-Diagnostic Scope</div>
+    <div class="feature-desc">
+        Crisis keyword triggers surface helpline guidance immediately. Built for workplace self-reflection—never
+        clinical diagnosis or data monetization.
+    </div>
+</div>
+"""
+            )
+
+    # ── Right Side Panel: User Login / Admin Login / Register ─────────────────
+    with side_panel:
         _render_html(
             f"""
-<div style="text-align: center; padding: 0.25rem 0 0.7rem 0;">
-    <h2 style="margin: 0; font-size: 1.7rem; font-weight: 800; color: {heading}; letter-spacing: -0.02em;">
-        Welcome to Mood<span style="color: #c06c84;">Mentor</span>
-    </h2>
-    <p style="margin: 4px 0 0 0; font-size: 0.88rem; color: {text_sec};">
-        Choose your workspace or create an account
-    </p>
+<div class="mm-side-auth-hdr">
+    <div style="font-weight: 800; font-size: 1.25rem; color: {heading}; letter-spacing: -0.015em;">
+        Access Mood<span style="color: #c06c84;">Mentor</span>
+    </div>
+    <div style="font-size: 0.85rem; color: {text_sec}; margin-top: 3px;">
+        Sign in as a member, open the detached Admin Portal, or create an account.
+    </div>
 </div>
 """
         )
@@ -317,10 +393,10 @@ div[data-baseweb="input"] {{
             with st.form("home_user_login_form", border=False):
                 _render_html(
                     f"""
-<div style="margin-bottom: 12px;">
-    <div style="font-weight: 700; font-size: 1.04rem; color: {heading};">Member Sign In</div>
-    <div style="font-size: 0.85rem; color: {text_sec};">
-        Open your personal journal, mood forecast trends, and saved habits.
+<div style="margin-bottom: 10px;">
+    <div style="font-weight: 700; font-size: 1.02rem; color: {heading};">Member Sign In</div>
+    <div style="font-size: 0.83rem; color: {text_sec};">
+        View your personal reflections, trends, and habits.
     </div>
 </div>
 """
@@ -337,7 +413,7 @@ div[data-baseweb="input"] {{
                     key="auth_user_password",
                 )
                 u_submit = st.form_submit_button(
-                    "Sign In to User Dashboard →", use_container_width=True
+                    "Sign In to Dashboard →", use_container_width=True
                 )
             if u_submit:
                 _handle_login(u_email, u_password, expect_admin=False)
@@ -346,10 +422,10 @@ div[data-baseweb="input"] {{
             with st.form("home_admin_login_form", border=False):
                 _render_html(
                     f"""
-<div style="background: {subtle_bg}; border: 1px solid {card_border}; border-left: 4px solid {accent}; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px;">
-    <div style="font-weight: 700; font-size: 0.95rem; color: {heading};">Administrator Portal</div>
-    <div style="font-size: 0.82rem; color: {text_sec}; margin-top: 2px;">
-        Separate governance space for team sentiment moving averages, F1 model metrics, rejected suggestions, and API telemetry. Private member entries stay masked.
+<div style="background: {subtle_bg}; border: 1px solid {card_border}; border-left: 4px solid {accent}; border-radius: 8px; padding: 9px 11px; margin-bottom: 12px;">
+    <div style="font-weight: 700; font-size: 0.93rem; color: {heading};">Restricted Admin Portal</div>
+    <div style="font-size: 0.80rem; color: {text_sec}; margin-top: 2px;">
+        Platform telemetry, team sentiment moving average, model F1 metrics, and rejected suggestions.
     </div>
 </div>
 """
@@ -375,10 +451,10 @@ div[data-baseweb="input"] {{
             with st.form("home_signup_form", border=False):
                 _render_html(
                     f"""
-<div style="margin-bottom: 12px;">
-    <div style="font-weight: 700; font-size: 1.04rem; color: {heading};">Create Your Account</div>
-    <div style="font-size: 0.85rem; color: {text_sec};">
-        Start tracking reflections privately in under a minute.
+<div style="margin-bottom: 10px;">
+    <div style="font-weight: 700; font-size: 1.02rem; color: {heading};">Create Account</div>
+    <div style="font-size: 0.83rem; color: {text_sec};">
+        Register a member account or use an Admin Setup Key.
     </div>
 </div>
 """
@@ -392,7 +468,7 @@ div[data-baseweb="input"] {{
                     key="auth_reg_pw",
                 )
                 r_as_admin = st.checkbox(
-                    "Register as Administrator (requires Admin Setup Key)",
+                    "Register as Administrator (Admin Setup Key)",
                     value=False,
                     key="auth_reg_admin_chk",
                 )
@@ -413,3 +489,13 @@ div[data-baseweb="input"] {{
                     as_admin=r_as_admin,
                     admin_key=r_admin_key,
                 )
+
+    st.markdown("<hr style='margin: 2rem 0 1rem 0;'>", unsafe_allow_html=True)
+    _render_html(
+        """
+<div style="text-align: center; color: #8c8fa1; font-size: 0.84rem; padding-bottom: 1.5rem;">
+    <strong>MoodMentor: AI-Based Employee Wellness Management Platform</strong><br>
+    Infosys Springboard Virtual Internship 7.0
+</div>
+"""
+    )
